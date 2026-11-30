@@ -35,7 +35,7 @@ No account required. No remote conversion service. Your data stays on your devic
 | Key stores | Create, inspect and extract PKCS12/PFX and JKS containers |
 | SM2 ciphertext formats | Convert ASN.1, C1C3C2 and C1C2C3 |
 | International phone numbers | Search country flags and calling codes, validate numbering plans, display types and E.164 |
-| SVGA preview | Local 1.x ZIP and 2.x zlib animation playback, frame controls, progress and looping |
+| SVGA preview | Local 1.x ZIP and 2.x zlib/protobuf playback, vector shapes, alpha mattes, frame controls and looping |
 
 ### Workspace
 

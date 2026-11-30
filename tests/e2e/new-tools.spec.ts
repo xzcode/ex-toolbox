@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { legacySvga, modernSvga } from '../fixtures/svga';
+import { readdirSync,readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { legacySvga, modernSvga, complexSvga, brokenImageSvga, renamedLegacySvga } from '../fixtures/svga';
 const input=(page:Page,name='输入内容')=>page.getByRole('textbox',{name,exact:true});
 const output=(page:Page)=>input(page,'处理结果');
 async function open(page:Page,id:string){await page.goto('/#/tools/'+id);await expect(page.locator('h1')).toBeVisible();}
@@ -40,15 +42,77 @@ test('international phone country flags, searchable dial codes and real validati
  await expect(country.locator('.fi-my')).toBeVisible();await expect(country).toContainText('+60');
  await number.fill('0123456789');await run(page);await expect(output(page)).toHaveValue(/"e164": "\+60123456789"/);
 });
+// Exercise the production desktop security policy, not an unrestricted
+// development page. The original library dynamically evaluated code in workers.
+async function strictSvgaCsp(page:Page){
+ await page.route('**/*',async route=>{
+  const req=route.request();
+  if(req.isNavigationRequest()||req.resourceType()==='script'){
+   const response=await route.fetch();
+   await route.fulfill({response,headers:{...response.headers(),'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"}});
+  }else await route.continue();
+ });
+}
 for(const [version,fixture] of [['1.x',legacySvga],['2.x',modernSvga]] as const){
  test('local SVGA '+version+' renders real image pixels and frame controls',async({page})=>{
-  await open(page,'svga');const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'打开 SVGA 文件'}).click();
+  await strictSvgaCsp(page);await open(page,'svga');const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'打开 SVGA 文件'}).click();
   await (await chooser).setFiles({name:'fixture.svga',mimeType:'application/octet-stream',buffer:fixture()});
   const canvas=page.locator('canvas[aria-label="SVGA 动画画布"]');await expect(canvas).toBeVisible({timeout:15000});
   await expect(page.getByText('64 × 48 px',{exact:true})).toBeVisible();await expect(page.getByText('12 FPS',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'停止动画'}).click();
   const rgba=await canvas.evaluate(el=>Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(0,0,1,1).data));expect(rgba).toEqual([255,0,0,255]);
   await page.getByRole('button',{name:'下一帧'}).click();await expect(page.locator('.frame-label')).toHaveText('2 / 2 帧');
+ });
+}
+test('SVGA previews audio-bearing and matte/vector files under strict CSP',async({page})=>{
+ await strictSvgaCsp(page);await open(page,'svga');
+ const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'打开 SVGA 文件'}).click();
+ await(await chooser).setFiles({name:'complex.svga',mimeType:'application/octet-stream',buffer:complexSvga()});
+ const canvas=page.locator('canvas[aria-label="SVGA 动画画布"]');
+ await expect(canvas).toBeVisible({timeout:15000});
+ await page.getByRole('button',{name:'停止动画'}).click();
+ await expect(page.getByText('已跳过内嵌音频；动画可正常预览。',{exact:true})).toBeVisible();
+ const pixels=await canvas.evaluate(el=>{
+  const ctx=(el as HTMLCanvasElement).getContext('2d')!;
+  return [10,11,20].map(x=>Array.from(ctx.getImageData(x,0,1,1).data));
+ });
+ expect(pixels).toEqual([[255,0,0,255],[0,0,0,0],[0,0,255,255]]);
+ await page.getByRole('button',{name:'下一帧'}).click();
+ await expect(page.locator('.frame-label')).toHaveText('2 / 2 帧');
+ expect(await canvas.evaluate(el=>Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(20,0,1,1).data))).toEqual([0,0,255,255]);
+});
+test('SVGA falls back when module Worker is unavailable and can load renamed ZIP images',async({page})=>{
+ await page.addInitScript(()=>{window.Worker=class {constructor(){throw Error('Module workers unavailable');}} as unknown as typeof Worker;});
+ await strictSvgaCsp(page);await open(page,'svga');
+ const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'打开 SVGA 文件'}).click();
+ await(await chooser).setFiles({name:'legacy.svga',mimeType:'application/octet-stream',buffer:renamedLegacySvga()});
+ await expect(page.locator('canvas[aria-label="SVGA 动画画布"]')).toBeVisible({timeout:15000});
+});
+test('SVGA invalid raster gives a precise error and a retry path',async({page})=>{
+ await strictSvgaCsp(page);await open(page,'svga');
+ const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'打开 SVGA 文件'}).click();
+ await(await chooser).setFiles({name:'broken.svga',mimeType:'application/octet-stream',buffer:brokenImageSvga()});
+ await expect(page.getByText(/内嵌图片.*pixel.*无法解码/)).toBeVisible({timeout:8000});
+ await expect(page.getByRole('button',{name:'重新解析',exact:true})).toBeVisible();
+});
+const upstreamSvgaSamples=process.env.TOOLBOX_SVGA_SAMPLE_DIR;
+if(upstreamSvgaSamples)for(const name of readdirSync(upstreamSvgaSamples).filter(n=>n.endsWith('.svga'))){
+ test('SVGA upstream playback '+name,async({page})=>{
+  await strictSvgaCsp(page);await open(page,'svga');
+  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'打开 SVGA 文件'}).click();
+  await(await chooser).setFiles({name,mimeType:'application/octet-stream',buffer:readFileSync(join(upstreamSvgaSamples,name))});
+  const canvas=page.locator('canvas[aria-label="SVGA 动画画布"]');await expect(canvas).toBeVisible({timeout:15000});
+  await page.getByRole('button',{name:'停止动画'}).click();
+  // Some animations start or end with empty frames; sample several frames.
+  const slider=page.getByLabel('动画帧进度');
+  const max=Number(await slider.getAttribute('max'));
+  let hasPixels=false;
+  for(const ratio of [0,.25,.5,.75,1]){
+    await slider.evaluate((el,value)=>{const input=el as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));},Math.floor(max*ratio));
+    hasPixels=hasPixels||await canvas.evaluate(el=>{const c=el as HTMLCanvasElement;const data=c.getContext('2d')!.getImageData(0,0,c.width,c.height).data;for(let i=3;i<data.length;i+=4)if(data[i])return true;return false;});
+    await expect(page.locator('.svga-error')).toHaveCount(0);
+  }
+  expect(hasPixels).toBe(true);
  });
 }
 test('more than one hundred tabs can be opened, jumped to, saved and restored',async({page})=>{

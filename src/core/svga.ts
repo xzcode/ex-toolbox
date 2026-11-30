@@ -1,10 +1,10 @@
-import { Unzip, UnzipInflate, Unzlib, zipSync } from 'fflate';
+import { Unzip, UnzipInflate, Unzlib } from 'fflate';
 
 export const SVGA_EXPANDED_LIMIT = 32 * 1024 * 1024;
-export interface PreparedSvga { version: 1 | 2; bytes: Uint8Array; expanded: number }
+export interface PreparedSvga { version: 1 | 2; bytes: Uint8Array; expanded: number; files?: Record<string, Uint8Array>; payload?: Uint8Array }
 
 // Bound actual inflation, not merely the untrusted size advertised by ZIP headers.
-// Normalize legacy ZIP archives so the downstream parser sees only validated entries.
+// Read embedded files in memory only; never extract paths onto disk.
 export function prepareSvga(bytes: Uint8Array): PreparedSvga {
   if (bytes.length < 4) throw Error('SVGA 文件为空或格式无效。');
   let expanded = 0;
@@ -17,8 +17,8 @@ export function prepareSvga(bytes: Uint8Array): PreparedSvga {
     const seen = new Set<string>();
     const unzip = new Unzip(file => {
       const name = file.name;
-      if (seen.size >= 512 || seen.has(name) || !/^[\w .-]{1,200}$/.test(name) || name === '.' || name === '..') throw Error('SVGA ZIP 含无效或过多的文件。');
-      if (!/^(movie\.spec|movie\.binary|[\w .-]+\.(png|jpe?g|webp|mp3|aac|wav))$/i.test(name)) throw Error('SVGA ZIP 含不支持的文件类型。');
+      if (seen.size >= 512 || seen.has(name) || !name || name.startsWith('/') || name.includes('\\') || /[\u0000-\u001f:]/.test(name) || name.split('/').some(part => !part || part === '.' || part === '..')) throw Error('SVGA ZIP 含无效或过多的文件。');
+      if (!/^(movie\.spec|movie\.binary)$|\.(png|jpe?g|webp|mp3|aac|wav|m4a)$/i.test(name)) throw Error('SVGA ZIP 含不支持的文件类型。');
       if ((file.originalSize ?? 0) > SVGA_EXPANDED_LIMIT || ![0, 8].includes(file.compression)) throw Error('SVGA ZIP 数据超限或压缩格式不支持。');
       seen.add(name);
       const parts: Uint8Array[] = []; let size = 0;
@@ -36,16 +36,21 @@ export function prepareSvga(bytes: Uint8Array): PreparedSvga {
     });
     unzip.register(UnzipInflate);
     for (let i = 0; i < bytes.length; i += 8192) unzip.push(bytes.subarray(i, i + 8192), i + 8192 >= bytes.length);
-    if (Object.keys(files).length !== seen.size || !files['movie.spec']) throw Error('SVGA 1.x ZIP 缺少完整的 movie.spec。');
-    const spec = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(files['movie.spec']));
-    if (!spec || typeof spec !== 'object' || !spec.movie || !Array.isArray(spec.sprites)) throw Error('SVGA 1.x 动画描述无效。');
-    return { version: 1, bytes: zipSync(files, { level: 0 }), expanded };
+    if (Object.keys(files).length !== seen.size || (!files['movie.spec'] && !files['movie.binary'])) throw Error('SVGA ZIP 缺少完整的 movie.spec 或 movie.binary。');
+    if (files['movie.spec'] && !files['movie.binary']) {
+      const spec = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(files['movie.spec']));
+      if (!spec || typeof spec !== 'object' || !spec.movie || !Array.isArray(spec.sprites)) throw Error('SVGA 1.x 动画描述无效。');
+    }
+    return { version: 1, bytes, expanded, files };
   }
   if ((bytes[0]! & 15) !== 8 || ((bytes[0]! << 8) + bytes[1]!) % 31 !== 0) throw Error('无法识别 SVGA 1.x ZIP 或 2.x Zlib 格式。');
-  const inflate = new Unzlib(data => account(data.length));
+  const parts: Uint8Array[] = [];
+  const inflate = new Unzlib(data => { account(data.length); parts.push(data); });
   for (let i = 0; i < bytes.length; i += 8192) inflate.push(bytes.subarray(i, i + 8192), i + 8192 >= bytes.length);
   if (!expanded) throw Error('SVGA 2.x 动画数据为空。');
-  return { version: 2, bytes, expanded };
+  const payload = new Uint8Array(expanded); let offset = 0;
+  for (const part of parts) { payload.set(part, offset); offset += part.length; }
+  return { version: 2, bytes, expanded, payload };
 }
 export function validateSvgaMetadata(video: { videoSize: { width: number; height: number }; FPS: number; frames: number; sprites?: unknown[] }) {
   const width = Number(video?.videoSize?.width), height = Number(video?.videoSize?.height);

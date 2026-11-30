@@ -41,4 +41,8 @@ Vue 与 Vite 负责界面；lossless-json、YAML、Papa Parse、sql-formatter、
 
 ### v0.6.0 统一工作台
 
-工作台模型和迁移/字段投影位于 src/core/workspace.ts；任务、标签、历史及保存队列在 src/composables/useWorkspace.ts；WorkspaceBar 为共享界面。Rust 按 src-tauri/src/workspace_options.json 验证配置型存档，使用 scripts/generate-workspace-schema.mjs 从目录生成白名单。保留 v1 AES 存档解析以兼容旧数据。完整存档复用既有原生加密存储；SVGA 使用受限文件授权、解压预检及播放器 Worker，手机号码规则与国旗资源随应用分发，不依赖网络。
+工作台模型和迁移/字段投影位于 src/core/workspace.ts；任务、标签、历史及保存队列在 src/composables/useWorkspace.ts；WorkspaceBar 为共享界面。Rust 按 src-tauri/src/workspace_options.json 验证配置型存档，使用 scripts/generate-workspace-schema.mjs 从目录生成白名单。保留 v1 AES 存档解析以兼容旧数据。完整存档复用既有原生加密存储；SVGA 使用受限文件授权、解压预检、静态 Protobuf/JSON 解析 Worker 与 Canvas 2D 渲染，手机号码规则与国旗资源随应用分发，不依赖网络。
+
+### v0.7.3 SVGA 预览兼容修复
+
+解析器 src/core/svga-format.ts 按公开 SVGA-Format/proto/svga.proto 字段编号读取本地字节，支持旧 ZIP 资源映射和新 Zlib/Protobuf，使用 src/workers/svga.worker.ts 后台解析（Worker 不可用时回退），不使用 eval/Function 或放宽 Tauri CSP。src/core/svga-render.ts 使用 Canvas 2D 与本地 Blob 图片，播放、定位及遮罩绘制不依赖第三方播放器私有接口；图片错误明确报告，取消时释放资源。原有解压与图像尺寸保护继续保留，音频暂不播放。上游示例仅在临时测试目录使用，不随仓库分发。

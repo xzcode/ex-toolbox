@@ -34,3 +34,24 @@ export function modernSvga(): Buffer {
  const sprite=Buffer.concat([str(1,'pixel'),...fs]);
  return Buffer.from(zlibSync(Buffer.concat([str(1,'2.0'),msg(2,params),msg(3,image),msg(4,sprite)])));
 }
+
+// Standard 2.x file with audio, vector shapes, KEEP, and an alpha matte.
+export function complexSvga():Buffer {
+  const params=Buffer.concat([float(1,64),float(2,48),int(3,12),int(4,2)]);
+  const img=(key:string,value:Buffer)=>msg(3,Buffer.concat([str(1,key),msg(2,value)]));
+  const fill=(r:number,g:number,b:number,a:number)=>msg(1,Buffer.concat([float(1,r),float(2,g),float(3,b),float(4,a)]));
+  const rect=(x:number,y:number,w:number,h:number,rgba:[number,number,number,number])=>msg(5,Buffer.concat([int(1,1),msg(3,Buffer.concat([float(1,x),float(2,y),float(3,w),float(4,h)])),msg(10,fill(...rgba))]));
+  const f=(x:number,shape?:Buffer)=>msg(2,Buffer.concat([float(1,1),msg(2,Buffer.concat([float(3,2),float(4,2)])),msg(3,Buffer.concat([float(1,1),float(4,1),float(5,x)])),...(shape?[shape]:[])]));
+  const sprite=(key:string,fs:Buffer[],matte='')=>msg(4,Buffer.concat([str(1,key),...fs,...(matte?[str(3,matte)]:[])]));
+  const mask=rect(0,0,1,2,[1,1,1,1]),vector=rect(0,0,4,4,[0,0,1,1]),keep=msg(5,int(1,3));
+  const movie=Buffer.concat([str(1,'2.0'),msg(2,params),img('pixel',png),img('sound',Buffer.from('ID3 fixture audio')),sprite('mask.matte',[f(10,mask),f(10,keep)]),sprite('pixel',[f(10),f(10)],'mask.matte'),sprite('rect.vector',[f(20,vector),f(20,keep)]),msg(5,str(1,'sound'))]);
+  return Buffer.from(zlibSync(movie));
+}
+export function renamedLegacySvga(): Buffer {
+  const spec={ver:'1.1.0',movie:{viewBox:{width:64,height:48},fps:12,frames:2},images:{pixel:'textures/别名'},sprites:[{imageKey:'pixel',frames}]};
+  return Buffer.from(zipSync({'movie.spec':Buffer.from(JSON.stringify(spec)),'textures/别名.png':png}));
+}
+export function brokenImageSvga(): Buffer {
+  const spec={version:'1.5',movie:{viewBox:{width:64,height:48},fps:12,frames:2},images:{pixel:'pixel.png'},sprites:[{imageKey:'pixel',frames}]};
+  return Buffer.from(zipSync({'movie.spec':Buffer.from(JSON.stringify(spec)),'pixel.png':png.subarray(0,24)}));
+}
