@@ -1,5 +1,7 @@
 # Toolbox EX
 
+<img src="assets/ex-brand/icon.png" width="80" height="80" alt="Toolbox EX logo" />
+
 [English](README.md) · **简体中文**
 
 面向开发者的开源离线桌面工具箱。基于 **Tauri 2 + Vue 3 + TypeScript + Rust**，将 31 项常用工具整合在同一个本地工作台。

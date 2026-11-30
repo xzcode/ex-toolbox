@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { parse } from 'lossless-json';
-import { Search, Star, Settings2, ChevronRight, ArrowUpRight, Copy, ClipboardPaste, FolderOpen, Download, ArrowLeftRight, Trash2, Play, Square, Check, X, Moon, Sun, ShieldCheck, CornerDownLeft, SlidersHorizontal, Braces, Files, CircleAlert, LoaderCircle, PanelLeftClose, PanelLeftOpen, PanelRightOpen, PanelRightClose, Keyboard, CheckCircle2, RotateCcw, ArrowRight, PackageCheck } from '@lucide/vue';
+import { Search, Star, Settings2, ChevronRight, ArrowUpRight, Copy, ClipboardPaste, FolderOpen, Download, ArrowLeftRight, Trash2, Play, Square, Check, X, Moon, Sun, ShieldCheck, CornerDownLeft, SlidersHorizontal, Files, CircleAlert, LoaderCircle, PanelLeftClose, PanelLeftOpen, PanelRightOpen, PanelRightClose, Keyboard, CheckCircle2, RotateCcw, ArrowRight, PackageCheck } from '@lucide/vue';
 import { categories, tools, getTool, defaultOptions } from './core/catalog';
 import type { ToolResult, ToolDefinition } from './core/types';
 import { useWorkspace } from './composables/useWorkspace';
@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="launcher" class="launcher-shell">
-    <div class="launcher-heading"><div class="brand-mark"><Braces :size="24" /></div><span>Toolbox EX</span><span class="launcher-subtitle">随时开始，专注手上的事。</span><button class="icon-button" aria-label="关闭快捷窗口" @click="dismissLauncher"><X :size="18" /></button></div>
+    <div class="launcher-heading"><div class="brand-mark" style="background:none;border:0;padding:0;box-shadow:none"><img src="/ex-brand.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block;background:none;border:0;padding:0;box-shadow:none" /></div><span>Toolbox EX</span><span class="launcher-subtitle">随时开始，专注手上的事。</span><button class="icon-button" aria-label="关闭快捷窗口" @click="dismissLauncher"><X :size="18" /></button></div>
     <div class="command-search"><Search :size="23" /><input ref="paletteSearch" v-model="paletteQuery" aria-label="搜索工具" placeholder="搜索工具，输入 JSON、Base64…" /><kbd>esc</kbd></div>
     <div class="command-section-title">{{ paletteQuery ? `${paletteTools.length} 个搜索结果` : '最近使用与全部工具' }}</div>
     <div class="command-list launcher-results" role="listbox" aria-label="工具搜索结果">
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
 
   <div v-else-if="ready" class="app-shell" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'history-visible': historyOpen }" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="browserDrop">
     <aside class="sidebar" aria-label="工具导航">
-      <div class="brand"><div class="brand-mark"><Braces :size="25" :stroke-width="2" /></div><div><strong>Toolbox EX<span class="brand-period">.</span></strong><span>YOUR DAILY TOOLBOX</span></div></div>
+      <div class="brand"><div class="brand-mark" style="background:none;border:0;padding:0;box-shadow:none"><img src="/ex-brand.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block;background:none;border:0;padding:0;box-shadow:none" /></div><div><strong>Toolbox EX<span class="brand-period">.</span></strong><span>YOUR DAILY TOOLBOX</span></div></div>
       <button class="sidebar-search" @click="openPalette"><Search :size="16" /><span>搜索工具</span><kbd>{{ modifier }} K</kbd></button>
       <div class="navigation-scroll">
         <section v-if="favorites.length" class="nav-group"><div class="nav-group-title"><Star :size="12" />我的收藏<span>{{ favorites.length }}</span></div><button v-for="tool in favorites" :key="tool.id" class="nav-item" :class="{ active: currentId === tool.id }" @click="navigate(tool.id)"><ToolIcon :id="tool.id" :size="17" /><span>{{ tool.name }}</span></button></section>
@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
     <div v-if="dragOver && !desktop" class="drop-overlay"><FolderOpen :size="45" /><strong>放开以导入文件</strong><span>支持 UTF-8 文本和当前工具的文件格式</span></div>
   </div>
 
-  <div v-else class="boot-screen"><div class="brand-mark"><Braces :size="25" /></div><strong>Toolbox EX</strong><span>正在打开你的工具箱…</span></div>
+  <div v-else class="boot-screen"><div class="brand-mark" style="background:none;border:0;padding:0;box-shadow:none"><img src="/ex-brand.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block;background:none;border:0;padding:0;box-shadow:none" /></div><strong>Toolbox EX</strong><span>正在打开你的工具箱…</span></div>
 
   <div v-if="paletteOpen && !launcher" class="modal-backdrop" @mousedown.self="paletteOpen = false"><section class="dialog command-dialog" role="dialog" aria-modal="true" aria-label="搜索与切换工具"><div class="command-search"><Search :size="22" /><input ref="paletteSearch" v-model="paletteQuery" placeholder="搜索工具、功能或关键词…" aria-label="搜索工具" /><button class="key-button" aria-label="关闭工具搜索" @click="paletteOpen = false">esc</button></div><div class="command-section-title">{{ paletteQuery ? `${paletteTools.length} 个搜索结果` : '最近使用与全部工具' }}</div><div class="command-list" role="listbox" aria-label="工具搜索结果"><button v-for="(tool, index) in paletteTools" :key="tool.id" class="command-item" :class="{ selected: index === paletteIndex }" role="option" :aria-selected="index === paletteIndex" @mouseenter="paletteIndex = index" @click="navigate(tool.id)"><span class="tool-icon-tile small"><ToolIcon :id="tool.id" /></span><span><strong>{{ tool.name }}</strong><small>{{ tool.description }}</small></span><CornerDownLeft v-if="index === paletteIndex" :size="17" /><Star v-else-if="preferences.favorites.includes(tool.id)" :size="14" /></button><div v-if="!paletteTools.length" class="search-empty">没有找到工具，试试“编码”“时间”或“SQL”。</div></div><div class="command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>↵</kbd> 打开工具</span><span><kbd>esc</kbd> 关闭</span></div></section></div>
 

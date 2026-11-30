@@ -1,5 +1,7 @@
 # Toolbox EX
 
+<img src="assets/ex-brand/icon.png" width="80" height="80" alt="Toolbox EX logo" />
+
 **English** · [简体中文](README.zh-CN.md)
 
 An open-source, offline desktop toolbox for developers, built with **Tauri 2, Vue 3, TypeScript and Rust**. Toolbox EX brings 31 everyday utilities into one local workspace.
