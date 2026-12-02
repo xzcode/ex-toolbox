@@ -1351,5 +1351,56 @@
         ]
       }
     }
+  },
+  "bank-card": {
+    "actions": [
+      "validate"
+    ],
+    "options": {
+      "language": {
+        "type": "select",
+        "values": [
+          "system",
+          "zh-CN",
+          "en"
+        ]
+      },
+      "bin": {
+        "type": "checkbox"
+      },
+      "reveal": {
+        "type": "checkbox"
+      }
+    }
+  },
+  "identity-card": {
+    "actions": [
+      "validate"
+    ],
+    "options": {
+      "region": {
+        "type": "select",
+        "values": [
+          "CN",
+          "HK",
+          "TW",
+          "MY"
+        ]
+      },
+      "language": {
+        "type": "select",
+        "values": [
+          "system",
+          "zh-CN",
+          "en"
+        ]
+      },
+      "legacy": {
+        "type": "checkbox"
+      },
+      "reveal": {
+        "type": "checkbox"
+      }
+    }
   }
 }

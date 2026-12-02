@@ -1,4 +1,5 @@
 import { processPhone } from './phone';
+import { processBankCard, processIdentity } from './number-validation';
 import { defaultOptions, getTool } from './catalog';
 import type { ToolRequest, ToolResult } from './types';
 import { compareJson, processJson } from './json-tools';
@@ -42,6 +43,8 @@ export async function executeTool(request: ToolRequest): Promise<ToolResult> {
     case 'convert': result = processConvert(normalized); break;
     case 'curl': result = processCurl(normalized); break;
     case 'aes': result = await processAes(normalized); break;
+    case 'bank-card': result = processBankCard(normalized); break;
+    case 'identity-card': result = processIdentity(normalized); break;
     case 'phone': result = processPhone(normalized); break;
     case 'svga': result = { output: '请在 SVGA 文件预览界面打开本地动画文件。' }; break;
     case 'password': result = processPassword(normalized); break;

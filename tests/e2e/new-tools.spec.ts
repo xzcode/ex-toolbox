@@ -136,3 +136,32 @@ test('more than one hundred tabs can be opened, jumped to, saved and restored',a
  await expect(tabs.last()).toHaveAttribute('aria-selected','true');
  await expect(add).toBeEnabled();
 });
+test('bank card validation masks output, switches options and restores the local tab',async({page})=>{
+ await open(page,'bank-card');
+ const number=input(page,'银行卡号（每行一个）');
+ await number.fill('4242 4242 4242 4242\n4242424242424243');
+ await page.getByLabel('结果语言 / Result language').selectOption('zh-CN');
+ await run(page);
+ await expect(output(page)).toHaveValue(/"status": "pass"/);
+ await expect(output(page)).toHaveValue(/"status": "fail"/);
+ await expect(output(page)).not.toHaveValue(/4242424242424242/);
+ await page.getByText('显示 6/8 位 BIN/IIN 前缀',{exact:true}).click();
+ await run(page);await expect(output(page)).toHaveValue(/"prefix8": "42424242"/);
+ await page.locator('.aes-save-status').click();
+ await page.getByRole('button',{name:'立即保存',exact:true}).click();
+ await expect(page.locator('.aes-save-status')).toContainText('已保存');
+ await page.reload();
+ await expect(number).toHaveValue('4242 4242 4242 4242\n4242424242424243');
+ await expect(page.getByText('显示 6/8 位 BIN/IIN 前缀',{exact:true})).toBeVisible();
+});
+test('identity validation switches regions and distinguishes partial verification',async({page})=>{
+ await open(page,'identity-card');
+ const number=input(page,'身份证号（每行一个）');
+ await number.fill('11010519491231002X');await run(page);
+ await expect(output(page)).toHaveValue(/"district": "朝阳区"/);
+ await page.getByLabel('证件地区 / Region').selectOption('MY');
+ await expect(page.getByText('兼容大陆旧版15位号码',{exact:true})).toHaveCount(0);
+ await number.fill('010101-14-0001');await run(page);
+ await expect(output(page)).toHaveValue(/"status": "partial"/);
+ await expect(output(page)).toHaveValue(/"birthDateCandidates"/);
+});

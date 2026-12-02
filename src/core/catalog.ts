@@ -15,7 +15,7 @@ export const categories: { id: ToolCategory; name: string }[] = [
 
 export const tools: ToolDefinition[] = [
   { id: 'json', name: 'JSON 工作台', description: '格式化、压缩与校验，保留大整数精度。', category: 'data', icon: 'braces', keywords: ['json', '格式化', '压缩', '校验', '树', '路径'],
-    inputLabel: 'JSON 输入', sampleInput: '{"project":"Toolbox EX","version":"0.7.3","offline":true,"tools":["JSON","Base64","字符串拼接"],"settings":{"theme":"system","saveContent":true}}',
+    inputLabel: 'JSON 输入', sampleInput: '{"project":"Toolbox EX","version":"0.8.0","offline":true,"tools":["JSON","Base64","字符串拼接"],"settings":{"theme":"system","saveContent":true}}',
     options: [select('indent', '缩进', [['2', '2 个空格'], ['4', '4 个空格'], ['tab', 'Tab']]), text('path', '提取路径', '$.settings.theme', '支持 $.key[0]、$["key.with.dot"] 或 JSON Pointer /key/0')],
     actions: actions(['format', '格式化'], ['minify', '压缩'], ['validate', '校验'], ['sort', '排序键名'], ['escape', '转义'], ['unescape', '反转义'], ['path', '提取路径'], ['tree', '树形概览']), defaultAction: 'format', extension: 'json', supportsBatch: true },
   { id: 'string-join', name: '字符串拼接', description: '多行变一行，自定义分隔符、包裹与前后缀。', category: 'text', icon: 'link', keywords: ['join', 'string', '字符串', '拼接', '前后缀'],
@@ -55,6 +55,14 @@ export const tools: ToolDefinition[] = [
     inputLabel: '手机号 / 电话号码（每行一个）', sampleInput: '13800138000',
     options: [select('country', '国家 / 地区与区号', phoneCountries.map(c => [c.code, c.name + ' ' + c.dial]), 'CN')],
     actions: actions(['validate', '校验号码']), defaultAction: 'validate', extension: 'json', supportsBatch: true },
+  { id: 'bank-card', name: '银行卡号校验', description: '离线 Luhn 校验、长度与卡组织候选、可选 BIN/IIN 前缀；不验证账户。', category: 'developer', icon: 'credit-card', keywords: ['bank card', 'card number', 'Luhn', 'BIN', 'IIN', '银行卡', '信用卡', '银联'],
+    inputLabel: '银行卡号（每行一个）', sampleInput: '4242 4242 4242 4242\n4242 4242 4242 4243',
+    options: [select('language', '结果语言 / Result language', [['system', '跟随系统 / System'], ['zh-CN', '简体中文'], ['en', 'English']]), check('bin', '显示 6/8 位 BIN/IIN 前缀', false), check('reveal', '结果显示完整号码（默认脱敏）', false)],
+    actions: actions(['validate', '校验银行卡']), defaultAction: 'validate', extension: 'json', supportsBatch: true },
+  { id: 'identity-card', name: '身份证号校验', description: '中国大陆、香港、台湾、马来西亚证件结构校验；按地区显示校验码、日期、区划等。', category: 'developer', icon: 'id-card', keywords: ['identity card', 'national ID', '身份证', '证件', 'HKID', 'MyKad', 'NRIC', '区划'],
+    inputLabel: '身份证号（每行一个）', sampleInput: '11010519491231002X\n110105194912310020',
+    options: [select('region', '证件地区 / Region', [['CN', '中国大陆 / Mainland China'], ['HK', '香港 / Hong Kong'], ['TW', '台湾 / Taiwan'], ['MY', '马来西亚 / Malaysia']]), select('language', '结果语言 / Result language', [['system', '跟随系统 / System'], ['zh-CN', '简体中文'], ['en', 'English']]), check('legacy', '兼容大陆旧版15位号码', false), check('reveal', '结果显示完整号码（默认脱敏）', false)],
+    actions: actions(['validate', '校验身份证']), defaultAction: 'validate', extension: 'json', supportsBatch: true },
   { id: 'svga', name: 'SVGA 动画预览', description: '本地打开 SVGA 文件，离线播放、暂停、逐帧预览和查看动画属性。', category: 'developer', icon: 'film', keywords: ['svga', 'animation', '动画', '预览', '本地文件'],
     sampleInput: '', options: [], actions: actions(['preview', '预览']), defaultAction: 'preview', extension: 'svga' },
   { id: 'aes', name: 'AES 加解密', description: '简单模式认证加密；高级模式支持 GCM/CBC 和 Java ECB/PKCS5Padding 兼容。', category: 'crypto', icon: 'lock', keywords: ['aes', 'gcm', 'cbc', 'ecb', 'java', 'pkcs5padding', 'pkcs7', 'key', 'iv', '加密', '解密', '口令', '密文'], sampleInput: '你好，Toolbox EX 👋\n需要加密的私密文字',

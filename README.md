@@ -4,7 +4,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-An open-source, offline desktop toolbox for developers, built with **Tauri 2, Vue 3, TypeScript and Rust**. Toolbox EX brings 31 everyday utilities into one local workspace.
+An open-source, offline desktop toolbox for developers, built with **Tauri 2, Vue 3, TypeScript and Rust**. Toolbox EX brings 33 everyday utilities into one local workspace.
 
 No account required. No remote conversion service. Your data stays on your device.
 
@@ -126,3 +126,6 @@ The detailed guides are currently available in Chinese: [Usage](docs/USAGE.md), 
 ## License
 
 Released under the [MIT License](LICENSE). Copyright © 2026 xzcode. Dependencies retain their own licenses.
+
+| Bank card validation | Offline Luhn, network candidates, optional 6/8-digit IIN prefixes, masked batch output |
+| Identity card validation | Mainland China, Hong Kong, Taiwan and Malaysia; checksum or structural checks, dates and offline region data |
