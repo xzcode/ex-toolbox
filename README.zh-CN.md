@@ -1,6 +1,6 @@
-# Toolbox EX
+# EX Toolbox
 
-<img src="assets/ex-brand/icon.png" width="80" height="80" alt="Toolbox EX logo" />
+<img src="assets/ex-brand/icon.png" width="80" height="80" alt="EX Toolbox logo" />
 
 [English](README.md) · **简体中文**
 
@@ -8,7 +8,7 @@
 
 无须账号，无须远程转换服务，数据保留在自己的设备上。
 
-[安装包](https://github.com/xzcode/toolbox-ex/releases) · [构建状态](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml) · [使用指南](docs/USAGE.md)
+[安装包](https://github.com/xzcode/ex-toolbox/releases) · [构建状态](https://github.com/xzcode/ex-toolbox/actions/workflows/desktop.yml) · [使用指南](docs/USAGE.md)
 
 ## 界面语言
 
@@ -73,7 +73,7 @@ OpenSSH 当前支持 RSA/Ed25519；JKS 当前支持 ASCII 别名与口令。证�
 | Windows x64 | NSIS `.exe` |
 | Linux x64 | Ubuntu 24.04 构建的 `.deb` |
 
-打开 [Releases](https://github.com/xzcode/toolbox-ex/releases)，核对对应 [Desktop builds](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml) 运行结果，下载安装包及对应平台 SHA-256 校验文件。
+打开 [Releases](https://github.com/xzcode/ex-toolbox/releases)，核对对应 [Desktop builds](https://github.com/xzcode/ex-toolbox/actions/workflows/desktop.yml) 运行结果，下载安装包及对应平台 SHA-256 校验文件。
 
 构建产物上传到草稿 Release；只有具备发布管理权限的账号可以查看草稿，维护者正式发布后普通访客才可下载。工作流不会自动公开草稿。
 
@@ -84,8 +84,8 @@ macOS 默认 ad-hoc 签名，未进行 Apple 公证；Windows 默认未进行商
 需要 Node.js 22.14+、Rust stable 和 [Tauri 平台依赖](https://v2.tauri.app/start/prerequisites/)。Windows 构建还需原生 Perl 编译随应用构建的 OpenSSL。
 
 ```bash
-git clone https://github.com/xzcode/toolbox-ex.git
-cd toolbox-ex
+git clone https://github.com/xzcode/ex-toolbox.git
+cd ex-toolbox
 npm ci
 npm run desktop:dev
 ```
@@ -121,7 +121,7 @@ docs/              使用、架构及研发文档
 
 工作台全部内容自动保存到本机。新桌面存档使用自动生成的本地密钥进行认证加密；旧版系统凭据保护的加密存档保留原有保护。本地加密不能抵抗已控制设备的程序，重要数据和历史由用户自行管理、删除。
 
-Toolbox EX 原名 My Tools。为保持兼容性，保留原应用标识、偏好与工作台存档格式及 AES 密文标识；已有密钥目录配置不变。旧版保存策略已经丢弃的数据无法恢复。
+EX Toolbox 曾用名 Toolbox EX 和 My Tools。为保持兼容性，保留原应用标识、偏好与工作台存档格式及 AES 密文标识；已有密钥目录配置和旧默认目录不变；全新安装的默认密钥目录为 EX Toolbox/Keys。旧版保存策略已经丢弃的数据无法恢复。
 
 剪贴板由用户主动访问，文件访问限于用户选择或拖放授权的范围。工具不会上传处理内容，默认构建关闭联网更新。
 

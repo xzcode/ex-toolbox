@@ -1,14 +1,14 @@
-# Toolbox EX
+# EX Toolbox
 
-<img src="assets/ex-brand/icon.png" width="80" height="80" alt="Toolbox EX logo" />
+<img src="assets/ex-brand/icon.png" width="80" height="80" alt="EX Toolbox logo" />
 
 **English** · [简体中文](README.zh-CN.md)
 
-An open-source, offline desktop toolbox for developers, built with **Tauri 2, Vue 3, TypeScript and Rust**. Toolbox EX brings 33 everyday utilities into one local workspace.
+An open-source, offline desktop toolbox for developers, built with **Tauri 2, Vue 3, TypeScript and Rust**. EX Toolbox brings 33 everyday utilities into one local workspace.
 
 No account required. No remote conversion service. Your data stays on your device.
 
-[Releases](https://github.com/xzcode/toolbox-ex/releases) · [Build status](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml) · [User guide](docs/USAGE.md)
+[Releases](https://github.com/xzcode/ex-toolbox/releases) · [Build status](https://github.com/xzcode/ex-toolbox/actions/workflows/desktop.yml) · [User guide](docs/USAGE.md)
 
 ## Interface languages
 
@@ -71,7 +71,7 @@ See the [cryptography guide](docs/CRYPTO_TOOLS.md) for details.
 | Windows x64 | NSIS `.exe` installer |
 | Linux x64 | `.deb` built on Ubuntu 24.04 |
 
-Visit [Releases](https://github.com/xzcode/toolbox-ex/releases) and check the corresponding [Desktop builds](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml) run. Download the installer and its platform SHA-256 checksum file.
+Visit [Releases](https://github.com/xzcode/ex-toolbox/releases) and check the corresponding [Desktop builds](https://github.com/xzcode/ex-toolbox/actions/workflows/desktop.yml) run. Download the installer and its platform SHA-256 checksum file.
 
 Builds are uploaded to draft releases. Drafts are accessible to accounts with release-management permission; public downloads become available when a maintainer publishes the release. The workflow does not automatically publish drafts.
 
@@ -82,8 +82,8 @@ macOS builds use ad-hoc signing by default and are not Apple-notarized. Windows 
 Requirements: Node.js 22.14+, stable Rust and the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/). Windows builds also require native Perl for vendored OpenSSL.
 
 ```bash
-git clone https://github.com/xzcode/toolbox-ex.git
-cd toolbox-ex
+git clone https://github.com/xzcode/ex-toolbox.git
+cd ex-toolbox
 npm ci
 npm run desktop:dev
 ```
@@ -119,7 +119,7 @@ docs/              Usage, architecture and development documentation
 
 All workspace content is saved automatically on the device. New desktop archives use authenticated encryption with an automatically generated local key; existing credential-store-protected archives retain their original protection. Local encryption is not a defense against software that already controls the device. Users manage and delete their own history and sensitive data.
 
-Toolbox EX was previously named My Tools. The existing application identifier, preference and workspace formats, and AES ciphertext identifiers remain unchanged for compatibility. Existing configured key directories are preserved. Data discarded by earlier save policies cannot be reconstructed.
+EX Toolbox was previously named Toolbox EX and My Tools. The existing application identifier, preference and workspace formats, and AES ciphertext identifiers remain unchanged for compatibility. Existing configured key directories and previous default key folders are preserved. New default key storage uses EX Toolbox/Keys. Data discarded by earlier save policies cannot be reconstructed.
 
 Clipboard access is explicit. File access is scoped to user-selected or dropped files. Tools do not upload content, and optional network updates are disabled in default builds.
 

@@ -1,6 +1,6 @@
 # Project guidance
 
-Toolbox EX is a public, MIT-licensed, offline-first personal desktop toolbox built with Tauri 2, Vue 3, TypeScript and Rust.
+EX Toolbox is a public, MIT-licensed, offline-first personal desktop toolbox built with Tauri 2, Vue 3, TypeScript and Rust.
 
 - Read `docs/HANDOFF.md` before continuing work. Keep completed work, remaining limitations and verification evidence accurate.
 - Keep pure transformations in `src/core`, off-main-thread scheduling in the Worker layer, and OS access behind `src/platform/desktop.ts` / Rust commands.

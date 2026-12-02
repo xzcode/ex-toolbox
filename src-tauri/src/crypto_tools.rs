@@ -25,13 +25,18 @@ fn directory(app: &AppHandle) -> Result<PathBuf, String> {
         .document_dir()
         .or_else(|_| app.path().app_data_dir())
         .map_err(|e| e.to_string())?;
-    // Keep the previous default directory if it exists, so a rename does
-    // not hide existing keys. Explicitly configured paths are handled above.
-    let legacy = base.join("My Tools").join("Keys");
-    if legacy.try_exists().map_err(|e| e.to_string())? {
-        return Ok(legacy);
+    default_key_directory(&base)
+}
+fn default_key_directory(base: &Path) -> Result<PathBuf, String> {
+    // Preserve the historical lookup order to avoid hiding any existing keys.
+    // Explicitly configured paths are returned before this fallback.
+    for previous in ["My Tools", "Toolbox EX"] {
+        let legacy = base.join(previous).join("Keys");
+        if legacy.try_exists().map_err(|e| e.to_string())? {
+            return Ok(legacy);
+        }
     }
-    Ok(base.join("Toolbox EX").join("Keys"))
+    Ok(base.join("EX Toolbox").join("Keys"))
 }
 fn save_directory(app: &AppHandle, dir: PathBuf) -> Result<(), String> {
     my_tools_crypto::store_key_directory(&settings_path(app)?, dir)
@@ -271,4 +276,24 @@ pub async fn crypto_delete_key_set(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod brand_directory_tests {
+    use super::*;
+    #[test]
+    fn fresh_install_uses_ex_toolbox_but_existing_directories_keep_their_paths() {
+        let temp = tempfile::tempdir().unwrap();
+        let base = temp.path();
+        assert_eq!(
+            default_key_directory(base).unwrap(),
+            base.join("EX Toolbox/Keys")
+        );
+        let previous = base.join("Toolbox EX/Keys");
+        fs::create_dir_all(&previous).unwrap();
+        assert_eq!(default_key_directory(base).unwrap(), previous);
+        let original = base.join("My Tools/Keys");
+        fs::create_dir_all(&original).unwrap();
+        assert_eq!(default_key_directory(base).unwrap(), original);
+    }
 }

@@ -28,6 +28,7 @@ fn main() {
             "finish_aes_workspace_exit",
             "load_preferences",
             "save_preferences",
+            "set_system_locale",
             "show_main_window",
             "show_launcher",
             "hide_current_window",
@@ -35,5 +36,5 @@ fn main() {
             "check_for_updates",
             "install_update",
         ]));
-    tauri_build::try_build(attributes).expect("failed to build My Tools desktop metadata");
+    tauri_build::try_build(attributes).expect("failed to build EX Toolbox desktop metadata");
 }

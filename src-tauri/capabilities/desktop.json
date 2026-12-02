@@ -19,7 +19,7 @@
     "allow-open-binary-file",
     "allow-save-binary-file",
     "allow-load-preferences",
-    "allow-save-preferences",
+    "allow-save-preferences", "allow-set-system-locale",
     "allow-show-main-window",
     "allow-show-launcher",
     "allow-hide-current-window",

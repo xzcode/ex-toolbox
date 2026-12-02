@@ -95,10 +95,10 @@
   "界面语言": "Oberflächensprache",
   "跟随系统语言或手动选择，修改立即生效。": "Systemsprache verwenden oder eine Sprache auswählen. Änderungen gelten sofort.",
   "部分高级文案和错误提示尚未全部翻译。": "Einige erweiterte Texte werden noch auf Englisch oder Chinesisch angezeigt.",
-  "打开 Toolbox EX": "Toolbox EX öffnen",
+  "打开 EX Toolbox": "EX Toolbox öffnen",
   "快捷启动": "Schnellstart",
   "最近 · {0}": "Zuletzt · {0}",
-  "退出 Toolbox EX": "Toolbox EX beenden",
-  "Toolbox EX · 离线开发工具箱": "Toolbox EX · Offline-Entwicklerwerkzeuge",
+  "退出 EX Toolbox": "EX Toolbox beenden",
+  "EX Toolbox · 离线开发工具箱": "EX Toolbox · Offline-Entwicklerwerkzeuge",
   "副本": "Kopie"
 }

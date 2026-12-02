@@ -5,7 +5,7 @@
   "windows": ["launcher"],
   "permissions": [
     "core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-start-dragging",
-    "allow-load-preferences", "allow-save-preferences",
+    "allow-load-preferences", "allow-save-preferences", "allow-set-system-locale",
     "allow-show-main-window", "allow-show-launcher", "allow-hide-current-window", "allow-get-desktop-status"
   ]
 }

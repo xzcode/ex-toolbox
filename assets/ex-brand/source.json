@@ -4,6 +4,7 @@
   "repository": "xzcode/ex-brand",
   "commit": "7086bb1e6c74a72b023703cd52630376118e7777",
   "product": "toolbox-ex",
+  "display_name": "EX Toolbox",
   "native_sha256": "73fdb53d817bb1d9cba1c72e68c42d8c7a99deea20b27f11d478951d4b22768c",
   "quality": "approved source-derived raster exports; not native HD",
   "files": {

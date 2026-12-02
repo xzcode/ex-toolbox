@@ -27,8 +27,8 @@ Linux 安装包使用 Ubuntu 24.04 runner 构建。这里的 `.deb` 格式不代
 
 ## 获取安装包
 
-1. 使用可管理该仓库的账号登录 GitHub，打开 [Releases](https://github.com/xzcode/toolbox-ex/releases)。
-2. 找到与 Actions 运行对应的草稿。普通构建可用标签里的运行 ID 对照 [Desktop builds](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml)。
+1. 使用可管理该仓库的账号登录 GitHub，打开 [Releases](https://github.com/xzcode/ex-toolbox/releases)。
+2. 找到与 Actions 运行对应的草稿。普通构建可用标签里的运行 ID 对照 [Desktop builds](https://github.com/xzcode/ex-toolbox/actions/workflows/desktop.yml)。
 3. 在 Assets 下载目标平台安装包与 `SHA256SUMS-<target>.txt`。工作台和快捷窗口截图位于同一处。
 4. 校验文件后安装。常见操作见 [日常使用指南](USAGE.md)。
 

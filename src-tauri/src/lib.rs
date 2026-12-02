@@ -91,7 +91,7 @@ fn tray_menu(app: &AppHandle, recent: &[String], locale: &str) -> tauri::Result<
     menu.append(&MenuItem::with_id(
         app,
         "open",
-        locale_catalog::text(locale, "打开 Toolbox EX"),
+        locale_catalog::text(locale, "打开 EX Toolbox"),
         true,
         None::<&str>,
     )?)?;
@@ -119,7 +119,7 @@ fn tray_menu(app: &AppHandle, recent: &[String], locale: &str) -> tauri::Result<
     menu.append(&MenuItem::with_id(
         app,
         "quit",
-        locale_catalog::text(locale, "退出 Toolbox EX"),
+        locale_catalog::text(locale, "退出 EX Toolbox"),
         true,
         None::<&str>,
     )?)?;
@@ -141,7 +141,7 @@ fn refresh_tray(app: &AppHandle, prefs: &Preferences, locale: &str) {
         }
         let _ = tray.set_tooltip(Some(locale_catalog::text(
             locale,
-            "Toolbox EX · 离线开发工具箱",
+            "EX Toolbox · 离线开发工具箱",
         )));
     }
 }
@@ -428,7 +428,7 @@ pub fn run() {
                     },
                 )?)
                 .icon_as_template(cfg!(target_os = "macos"))
-                .tooltip(locale_catalog::text(&locale, "Toolbox EX · 离线开发工具箱"))
+                .tooltip(locale_catalog::text(&locale, "EX Toolbox · 离线开发工具箱"))
                 .menu(&tray_menu(handle, &preferences.recent, &locale)?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -523,7 +523,7 @@ pub fn run() {
             updater::install_update,
         ])
         .build(tauri::generate_context!())
-        .expect("Toolbox EX desktop failed to start");
+        .expect("EX Toolbox desktop failed to start");
 
     app.run(|app, event| {
         if let tauri::RunEvent::ExitRequested { api, .. } = &event {

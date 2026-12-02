@@ -36,11 +36,11 @@
       "sm2-format": "SM2 密文格式转换"
     },
     "tray": {
-      "打开 Toolbox EX": "打开 Toolbox EX",
+      "打开 EX Toolbox": "打开 EX Toolbox",
       "快捷启动": "快捷启动",
       "最近 · {0}": "最近 · {0}",
-      "退出 Toolbox EX": "退出 Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · 离线开发工具箱"
+      "退出 EX Toolbox": "退出 EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · 离线开发工具箱"
     }
   },
   "en": {
@@ -80,11 +80,11 @@
       "sm2-format": "SM2 ciphertext conversion"
     },
     "tray": {
-      "打开 Toolbox EX": "Open Toolbox EX",
+      "打开 EX Toolbox": "Open EX Toolbox",
       "快捷启动": "Quick launcher",
       "最近 · {0}": "Recent · {0}",
-      "退出 Toolbox EX": "Quit Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Offline developer toolbox"
+      "退出 EX Toolbox": "Quit EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Offline developer toolbox"
     }
   },
   "zh-TW": {
@@ -124,11 +124,11 @@
       "sm2-format": "SM2 密文格式轉換"
     },
     "tray": {
-      "打开 Toolbox EX": "開啟 Toolbox EX",
+      "打开 EX Toolbox": "開啟 EX Toolbox",
       "快捷启动": "快速啟動",
       "最近 · {0}": "最近 · {0}",
-      "退出 Toolbox EX": "結束 Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · 離線開發工具箱"
+      "退出 EX Toolbox": "結束 EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · 離線開發工具箱"
     }
   },
   "ja": {
@@ -168,11 +168,11 @@
       "sm2-format": "SM2 暗号文形式変換"
     },
     "tray": {
-      "打开 Toolbox EX": "Toolbox EX を開く",
+      "打开 EX Toolbox": "EX Toolbox を開く",
       "快捷启动": "クイックランチャー",
       "最近 · {0}": "最近 · {0}",
-      "退出 Toolbox EX": "Toolbox EX を終了",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · オフライン開発ツール"
+      "退出 EX Toolbox": "EX Toolbox を終了",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · オフライン開発ツール"
     }
   },
   "ko": {
@@ -212,11 +212,11 @@
       "sm2-format": "SM2 암호문 형식 변환"
     },
     "tray": {
-      "打开 Toolbox EX": "Toolbox EX 열기",
+      "打开 EX Toolbox": "EX Toolbox 열기",
       "快捷启动": "빠른 실행",
       "最近 · {0}": "최근 · {0}",
-      "退出 Toolbox EX": "Toolbox EX 종료",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · 오프라인 개발 도구"
+      "退出 EX Toolbox": "EX Toolbox 종료",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · 오프라인 개발 도구"
     }
   },
   "de": {
@@ -256,11 +256,11 @@
       "sm2-format": "SM2-Chiffretextkonverter"
     },
     "tray": {
-      "打开 Toolbox EX": "Toolbox EX öffnen",
+      "打开 EX Toolbox": "EX Toolbox öffnen",
       "快捷启动": "Schnellstart",
       "最近 · {0}": "Zuletzt · {0}",
-      "退出 Toolbox EX": "Toolbox EX beenden",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Offline-Entwicklerwerkzeuge"
+      "退出 EX Toolbox": "EX Toolbox beenden",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Offline-Entwicklerwerkzeuge"
     }
   },
   "fr": {
@@ -300,11 +300,11 @@
       "sm2-format": "Conversion de texte chiffré SM2"
     },
     "tray": {
-      "打开 Toolbox EX": "Ouvrir Toolbox EX",
+      "打开 EX Toolbox": "Ouvrir EX Toolbox",
       "快捷启动": "Lancement rapide",
       "最近 · {0}": "Récent · {0}",
-      "退出 Toolbox EX": "Quitter Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Outils de développement hors ligne"
+      "退出 EX Toolbox": "Quitter EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Outils de développement hors ligne"
     }
   },
   "es": {
@@ -344,11 +344,11 @@
       "sm2-format": "Conversión de cifrado SM2"
     },
     "tray": {
-      "打开 Toolbox EX": "Abrir Toolbox EX",
+      "打开 EX Toolbox": "Abrir EX Toolbox",
       "快捷启动": "Inicio rápido",
       "最近 · {0}": "Reciente · {0}",
-      "退出 Toolbox EX": "Salir de Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Herramientas de desarrollo sin conexión"
+      "退出 EX Toolbox": "Salir de EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Herramientas de desarrollo sin conexión"
     }
   },
   "pt": {
@@ -388,11 +388,11 @@
       "sm2-format": "Conversão de cifra SM2"
     },
     "tray": {
-      "打开 Toolbox EX": "Abrir Toolbox EX",
+      "打开 EX Toolbox": "Abrir EX Toolbox",
       "快捷启动": "Inicialização rápida",
       "最近 · {0}": "Recente · {0}",
-      "退出 Toolbox EX": "Sair do Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Ferramentas de desenvolvimento offline"
+      "退出 EX Toolbox": "Sair do EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Ferramentas de desenvolvimento offline"
     }
   },
   "ru": {
@@ -432,11 +432,11 @@
       "sm2-format": "Преобразование шифротекста SM2"
     },
     "tray": {
-      "打开 Toolbox EX": "Открыть Toolbox EX",
+      "打开 EX Toolbox": "Открыть EX Toolbox",
       "快捷启动": "Быстрый запуск",
       "最近 · {0}": "Недавнее · {0}",
-      "退出 Toolbox EX": "Выйти из Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Офлайн-инструменты разработчика"
+      "退出 EX Toolbox": "Выйти из EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Офлайн-инструменты разработчика"
     }
   },
   "id": {
@@ -476,11 +476,11 @@
       "sm2-format": "Konversi teks sandi SM2"
     },
     "tray": {
-      "打开 Toolbox EX": "Buka Toolbox EX",
+      "打开 EX Toolbox": "Buka EX Toolbox",
       "快捷启动": "Peluncur cepat",
       "最近 · {0}": "Terbaru · {0}",
-      "退出 Toolbox EX": "Keluar dari Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Alat pengembang luring"
+      "退出 EX Toolbox": "Keluar dari EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Alat pengembang luring"
     }
   },
   "ms": {
@@ -520,11 +520,11 @@
       "sm2-format": "Penukaran teks sifer SM2"
     },
     "tray": {
-      "打开 Toolbox EX": "Buka Toolbox EX",
+      "打开 EX Toolbox": "Buka EX Toolbox",
       "快捷启动": "Pelancar pantas",
       "最近 · {0}": "Terkini · {0}",
-      "退出 Toolbox EX": "Keluar Toolbox EX",
-      "Toolbox EX · 离线开发工具箱": "Toolbox EX · Alat pembangunan luar talian"
+      "退出 EX Toolbox": "Keluar EX Toolbox",
+      "EX Toolbox · 离线开发工具箱": "EX Toolbox · Alat pembangunan luar talian"
     }
   }
 }

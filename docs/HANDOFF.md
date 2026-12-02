@@ -1,3 +1,9 @@
+# EX Toolbox · v0.9.1 品牌迁移
+
+当前仓库：\`xzcode/ex-toolbox\`，默认分支 \`master\`。产品名称统一为 EX Toolbox（此前为 Toolbox EX / My Tools），更新 UI、12 种语言相关文案、README、安装包产品名、发布草稿标题、导出名称与 npm 项目标识。保持 \`io.xzcode.mytools\`、Rust 包名、IPC、存档及 AES 格式、现有 Logo 图像、签名/更新变量不变。新安装默认密钥目录为 EX Toolbox/Keys；此前已有 My Tools/Keys 或 Toolbox EX/Keys 时沿用原路径，显式目录优先，不自动移动文件。补齐 M10 原生语言同步接口权限。以下历史版本的产品名、草稿及附件名称按当时实际情况保留。
+
+构建和真实升级安装验收以实际结果为准。
+
 # Toolbox EX · M10 第一批国际化交接（0.9.0）
 
 M9 的 master 提交 e26afb5 三平台构建成功（Actions 46822878201）。M10 新增全局语言设置，默认跟随 WebView 系统首选语言，支持手动切换并保存，旧偏好缺少 language 字段时保留其他设置。12 种语言选项：简体中文、英语、繁体中文、日语、韩语、德语、法语、西班牙语、葡萄牙语、俄语、印尼语、马来语。英语覆盖主要工作台、工具目录、选项、密码学面板、SVGA、历史和设置；其余十种语言当前覆盖全部 33 项工具名称、分类、主要公共控件、语言设置与托盘，未翻译项回退英文（再回退原始中文）。核心运算错误、原生错误/系统菜单、全部进阶字段及非英语完整翻译尚未完成，不声明完整多语言。存档原始数据、参数值、工具 ID、用户自定义名称及结果不会因语言切换被翻译或改写；旧自动命名的标签仅显示翻译。原生托盘 33 项工具名称与前端目录一致，系统语言由 WebView 同步，原生启动前通过环境语言或英文回退。安装版实际托盘和原生菜单仍须对应平台验收。
@@ -27,8 +33,8 @@ M9 的 master 提交 e26afb5 三平台构建成功（Actions 46822878201）。M1
 - 仓库更名为 xzcode/toolbox-ex，英文 README 默认展示，简体中文 README.zh-CN.md 可切换。窗口、托盘、设置页、示例、安装包产品名称与发布草稿标题统一为 Toolbox EX。
 - 保留原应用标识 io.xzcode.mytools、内部 Rust 包/IPC 及存档格式、浏览器存储键和 AES 密文标识；显式配置的密钥目录不变，旧默认密钥目录存在时继续使用。新默认目录为 Toolbox EX/Keys。旧安装包名称保留真实历史证据。
 - v0.7.1 Actions #46003021261 三平台原生测试与安装包全部成功。仓库更名时东京服务器连接超时，v0.7.2 源码直接通过 GitHub 提交。
-- 2026-11-28 复核：[Desktop builds #46007945243](https://github.com/xzcode/toolbox-ex/actions/runs/46007945243) 结论 success；源码提交 99fe50ac10c846889e5468f4e92faebd0ec82250。105 项前端核心测试、20 项 Rust 密码学/Java 互通测试、23 项浏览器验收通过；macOS、Windows、Linux 分别通过 14 项原生测试，包括本地完整存档及偏好设置往返。三端安装包、校验文件及截图已上传到草稿 Release 460640687（build-v0.7.2-46007945243-1）。
-- 草稿标题 Toolbox EX 0.7.2 · ready to install，入口：[Releases](https://github.com/xzcode/toolbox-ex/releases)。实际附件：
+- 2026-11-28 复核：[Desktop builds #46007945243](https://github.com/xzcode/ex-toolbox/actions/runs/46007945243) 结论 success；源码提交 99fe50ac10c846889e5468f4e92faebd0ec82250。105 项前端核心测试、20 项 Rust 密码学/Java 互通测试、23 项浏览器验收通过；macOS、Windows、Linux 分别通过 14 项原生测试，包括本地完整存档及偏好设置往返。三端安装包、校验文件及截图已上传到草稿 Release 460640687（build-v0.7.2-46007945243-1）。
+- 草稿标题 Toolbox EX 0.7.2 · ready to install，入口：[Releases](https://github.com/xzcode/ex-toolbox/releases)。实际附件：
 
 | 平台 | 安装包 | 字节数 |
 | --- | --- | ---: |
@@ -107,9 +113,9 @@ M9 的 master 提交 e26afb5 三平台构建成功（Actions 46822878201）。M1
 
 ### v0.4.0 验证与附件
 
-- 功能与验收源提交：[d719b398](https://github.com/xzcode/toolbox-ex/commit/d719b398a24c267117b9c3ccb034eeffadf4bb18)，随后文档提交不改变已构建源码。
-- [GitHub Actions #45136363419](https://github.com/xzcode/toolbox-ex/actions/runs/45136363419) 结论 **success**，83 项 Vitest 核心/Worker 测试与 14 项真实 Chromium 页面操作测试全部通过，且 TypeScript/前端构建、三平台原生测试和安装包构建上传成功。ECB 的独立测试对照 Node.js AES-128/192/256 ECB Base64 输出及 NIST AES-128 ECB NoPadding 向量，并验证旧模式解密兼容。
-- 私有草稿：[Releases](https://github.com/xzcode/toolbox-ex/releases) → **My Tools 0.4.0 · ready to install**；构建标签 build-v0.4.0-45136363419-1。使用稳定的列表入口，避免 GitHub 草稿临时地址更新导致失效。
+- 功能与验收源提交：[d719b398](https://github.com/xzcode/ex-toolbox/commit/d719b398a24c267117b9c3ccb034eeffadf4bb18)，随后文档提交不改变已构建源码。
+- [GitHub Actions #45136363419](https://github.com/xzcode/ex-toolbox/actions/runs/45136363419) 结论 **success**，83 项 Vitest 核心/Worker 测试与 14 项真实 Chromium 页面操作测试全部通过，且 TypeScript/前端构建、三平台原生测试和安装包构建上传成功。ECB 的独立测试对照 Node.js AES-128/192/256 ECB Base64 输出及 NIST AES-128 ECB NoPadding 向量，并验证旧模式解密兼容。
+- 私有草稿：[Releases](https://github.com/xzcode/ex-toolbox/releases) → **My Tools 0.4.0 · ready to install**；构建标签 build-v0.4.0-45136363419-1。使用稳定的列表入口，避免 GitHub 草稿临时地址更新导致失效。
 
 | 目标平台 | 已生成附件 | 大小（字节） | SHA-256 |
 | --- | --- | ---: | --- |
@@ -133,9 +139,9 @@ M9 的 master 提交 e26afb5 三平台构建成功（Actions 46822878201）。M1
 
 ### 验证与安装包
 
-- 安装包源提交：[4c1e409f](https://github.com/xzcode/toolbox-ex/commit/4c1e409f00d19bae2b5d2d5e6499b1d2fc58905f)。本交接文档提交在其后，未修改构建应用代码。
-- [Desktop builds #44716371232](https://github.com/xzcode/toolbox-ex/actions/runs/44716371232)：最终结论 **success**，75 项 Vitest 单元/Worker 测试、13 项真实 Chromium UI 验收及 TypeScript / Vite 生产构建全部通过；Mac/Windows/Linux 的原生测试、优化构建和安装包上传均成功。
-- 私有草稿下载：[仓库 Releases](https://github.com/xzcode/toolbox-ex/releases) → **My Tools 0.3.0 · ready to install**，构建标签为 build-v0.3.0-44716371232-1。GitHub 草稿临时 URL 可能变更，使用稳定 Releases 入口。
+- 安装包源提交：[4c1e409f](https://github.com/xzcode/ex-toolbox/commit/4c1e409f00d19bae2b5d2d5e6499b1d2fc58905f)。本交接文档提交在其后，未修改构建应用代码。
+- [Desktop builds #44716371232](https://github.com/xzcode/ex-toolbox/actions/runs/44716371232)：最终结论 **success**，75 项 Vitest 单元/Worker 测试、13 项真实 Chromium UI 验收及 TypeScript / Vite 生产构建全部通过；Mac/Windows/Linux 的原生测试、优化构建和安装包上传均成功。
+- 私有草稿下载：[仓库 Releases](https://github.com/xzcode/ex-toolbox/releases) → **My Tools 0.3.0 · ready to install**，构建标签为 build-v0.3.0-44716371232-1。GitHub 草稿临时 URL 可能变更，使用稳定 Releases 入口。
   
 | 平台 | 实际上传附件 | 大小（字节） | SHA-256 |
 | --- | --- | ---: | --- |
@@ -158,9 +164,9 @@ M9 的 master 提交 e26afb5 三平台构建成功（Actions 46822878201）。M1
 
 ### 测试与安装包
 
-- 功能源码与构建对应提交：[9ddb2e41](https://github.com/xzcode/toolbox-ex/commit/9ddb2e41a134d28bed695bbd60ebdafa963016e5)。
-- [Desktop builds #44702779040](https://github.com/xzcode/toolbox-ex/actions/runs/44702779040)：最终结论 **success**；64 项 Vitest 核心/后台任务测试、12 项真实 Chromium 浏览器操作验收、前端类型检查/生产构建，以及 macOS/Windows/Linux 各自 Rust 原生测试与打包上传成功。
-- 私有草稿下载：[Releases](https://github.com/xzcode/toolbox-ex/releases)，选择 **My Tools 0.2.0 · ready to install**，对应构建标签为 build-v0.2.0-44702779040-1（草稿临时 URL 可能变化，不作为固定文档链接）。
+- 功能源码与构建对应提交：[9ddb2e41](https://github.com/xzcode/ex-toolbox/commit/9ddb2e41a134d28bed695bbd60ebdafa963016e5)。
+- [Desktop builds #44702779040](https://github.com/xzcode/ex-toolbox/actions/runs/44702779040)：最终结论 **success**；64 项 Vitest 核心/后台任务测试、12 项真实 Chromium 浏览器操作验收、前端类型检查/生产构建，以及 macOS/Windows/Linux 各自 Rust 原生测试与打包上传成功。
+- 私有草稿下载：[Releases](https://github.com/xzcode/ex-toolbox/releases)，选择 **My Tools 0.2.0 · ready to install**，对应构建标签为 build-v0.2.0-44702779040-1（草稿临时 URL 可能变化，不作为固定文档链接）。
 
 | 平台 | 已生成附件 | 大小（字节） | SHA-256 |
 | --- | --- | ---: | --- |
@@ -189,19 +195,19 @@ M9 的 master 提交 e26afb5 三平台构建成功（Actions 46822878201）。M1
 - 57 个核心行为/后台任务测试通过，包括长整数、中文/二进制 Base64、SHA/HMAC 向量、SQL 引号、CSV、JSON Diff、输出放大、Worker 超时与取消。
 - TypeScript 检查、Vite 生产构建通过。
 - macOS、Windows、Linux 各自执行的 9 项 Rust 原生文件/设置测试，以及生产安装包构建、上传步骤均通过。本地 Linux 另已完成 `cargo check`、`cargo check --features updater`，可选更新功能编译通过。
-- GitHub 运行 [44697286630](https://github.com/xzcode/toolbox-ex/actions/runs/44697286630) 的 57 项单元/后台任务测试、10 项真实 Chromium 操作验收全部通过。界面验收耗时 16.5 秒，覆盖长整数 JSON、中文/二进制 Base64 往返、快捷搜索、敏感输入不持久化、正则超时恢复、Diff、批量部分失败隔离与本地 cURL 解析。
-- 首轮运行 [44696636512](https://github.com/xzcode/toolbox-ex/actions/runs/44696636512) 曾在全部界面测试通过后，因 GitHub Actions artifact storage quota 已满而无法上传截图，导致依赖的安装包作业跳过。已改为私有草稿 Release 保存安装包、截图与校验文件；新运行的三平台安装包均已实际上传。
+- GitHub 运行 [44697286630](https://github.com/xzcode/ex-toolbox/actions/runs/44697286630) 的 57 项单元/后台任务测试、10 项真实 Chromium 操作验收全部通过。界面验收耗时 16.5 秒，覆盖长整数 JSON、中文/二进制 Base64 往返、快捷搜索、敏感输入不持久化、正则超时恢复、Diff、批量部分失败隔离与本地 cURL 解析。
+- 首轮运行 [44696636512](https://github.com/xzcode/ex-toolbox/actions/runs/44696636512) 曾在全部界面测试通过后，因 GitHub Actions artifact storage quota 已满而无法上传截图，导致依赖的安装包作业跳过。已改为私有草稿 Release 保存安装包、截图与校验文件；新运行的三平台安装包均已实际上传。
 - 升级开发测试依赖到 Vitest 5.1.1 后重新通过 57 项测试与生产构建；npm audit 当前报告 0 个已知漏洞。
 
 当前交付环境禁止 Chromium 创建所需进程通信套接字，首次本地 Playwright 尝试在浏览器启动阶段报 `socket(): Operation not permitted`。真实界面验收已在 GitHub runner 执行通过，截图通过草稿 Release 保存。
 
 ## v0.1.0 首版交付（历史记录）
 
-安装包对应源提交：[`15ef5ae814a002bb082bfeb21d3752d92c0919f0`](https://github.com/xzcode/toolbox-ex/commit/15ef5ae814a002bb082bfeb21d3752d92c0919f0)。后续交接文档与发布导航修正不改变这些安装包中的应用代码。
+安装包对应源提交：[`15ef5ae814a002bb082bfeb21d3752d92c0919f0`](https://github.com/xzcode/ex-toolbox/commit/15ef5ae814a002bb082bfeb21d3752d92c0919f0)。后续交接文档与发布导航修正不改变这些安装包中的应用代码。
 
-下载：[仓库 Releases](https://github.com/xzcode/toolbox-ex/releases)，选择 **My Tools 0.1.0 · ready to install**，构建标签为 `build-v0.1.0-44697286630-1`。使用可管理仓库的 GitHub 账号登录后，在 Assets 下载。GitHub 编辑草稿后可能改变其临时 URL，因此这里使用稳定的列表入口与构建标签定位。
+下载：[仓库 Releases](https://github.com/xzcode/ex-toolbox/releases)，选择 **My Tools 0.1.0 · ready to install**，构建标签为 `build-v0.1.0-44697286630-1`。使用可管理仓库的 GitHub 账号登录后，在 Assets 下载。GitHub 编辑草稿后可能改变其临时 URL，因此这里使用稳定的列表入口与构建标签定位。
 
-本次 [完整工作流](https://github.com/xzcode/toolbox-ex/actions/runs/44697286630) 已结束，结论为 **success**；质量检查、三平台打包和发布收尾均成功。
+本次 [完整工作流](https://github.com/xzcode/ex-toolbox/actions/runs/44697286630) 已结束，结论为 **success**；质量检查、三平台打包和发布收尾均成功。
 
 | 平台 | 安装包附件 | 大小（字节） |
 | --- | --- | ---: |
