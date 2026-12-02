@@ -1,6 +1,7 @@
 mod aes_workspace;
 mod crypto_tools;
 mod files;
+mod locale_catalog;
 mod preferences;
 mod updater;
 
@@ -28,6 +29,7 @@ use tauri_plugin_window_state::StateFlags;
 #[derive(Default)]
 pub(crate) struct AppState {
     prefs: Mutex<Preferences>,
+    system_locale: Mutex<String>,
     settings_update: Mutex<()>,
     shortcut_error: Mutex<Option<String>>,
     tray_available: AtomicBool,
@@ -84,55 +86,19 @@ fn reveal_launcher(app: &AppHandle, toggle: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn tool_name(id: &str) -> &str {
-    match id {
-        "json" => "JSON 工作台",
-        "string-join" => "字符串拼接",
-        "text" => "文本处理",
-        "base64" => "Base64 编解码",
-        "url" => "URL 工具",
-        "timestamp" => "时间戳转换",
-        "uuid" => "UUID 与随机字符串",
-        "aes" => "AES 加解密",
-        "keygen" => "密钥生成",
-        "keycheck" => "公私钥匹配",
-        "keyconvert" => "密钥格式转换",
-        "signature" => "数字签名与验签",
-        "asymmetric" => "非对称加解密",
-        "symmetric" => "对称加解密",
-        "crypto-hash" => "扩展哈希与 HMAC",
-        "kdf" => "密钥派生",
-        "certificate" => "证书工具",
-        "keystore" => "密钥容器（KeyStore）",
-        "sm2-format" => "SM2 密文格式转换",
-
-        "password" => "强密码生成器",
-        "hash" => "哈希与 HMAC",
-        "jwt" => "JWT 解析",
-        "sql" => "SQL 格式化",
-        "sql-in" => "SQL IN 生成",
-        "regex" => "正则测试",
-        "text-diff" => "文本对比",
-        "json-diff" => "JSON 对比",
-        "convert" => "JSON · YAML · CSV",
-        "curl" => "cURL 解析",
-        _ => id,
-    }
-}
-
-fn tray_menu(app: &AppHandle, recent: &[String]) -> tauri::Result<Menu<tauri::Wry>> {
+fn tray_menu(app: &AppHandle, recent: &[String], locale: &str) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::new(app)?;
     menu.append(&MenuItem::with_id(
         app,
         "open",
-        "打开 Toolbox EX",
+        locale_catalog::text(locale, "打开 Toolbox EX"),
         true,
         None::<&str>,
     )?)?;
     menu.append(&MenuItem::with_id(
         app,
         "launcher",
-        "快捷启动",
+        locale_catalog::text(locale, "快捷启动"),
         true,
         None::<&str>,
     )?)?;
@@ -142,7 +108,8 @@ fn tray_menu(app: &AppHandle, recent: &[String]) -> tauri::Result<Menu<tauri::Wr
             menu.append(&MenuItem::with_id(
                 app,
                 format!("tool:{id}"),
-                format!("最近 · {}", tool_name(id)),
+                locale_catalog::text(locale, "最近 · {0}")
+                    .replace("{0}", &locale_catalog::tool_name(locale, id)),
                 true,
                 None::<&str>,
             )?)?;
@@ -152,13 +119,56 @@ fn tray_menu(app: &AppHandle, recent: &[String]) -> tauri::Result<Menu<tauri::Wr
     menu.append(&MenuItem::with_id(
         app,
         "quit",
-        "退出 Toolbox EX",
+        locale_catalog::text(locale, "退出 Toolbox EX"),
         true,
         None::<&str>,
     )?)?;
     Ok(menu)
 }
 
+fn current_locale(state: &AppState, prefs: &Preferences) -> String {
+    let system = state
+        .system_locale
+        .lock()
+        .map(|v| v.clone())
+        .unwrap_or_default();
+    locale_catalog::effective_locale(&prefs.language, &system)
+}
+fn refresh_tray(app: &AppHandle, prefs: &Preferences, locale: &str) {
+    if let Some(tray) = app.tray_by_id("my-tools") {
+        if let Ok(menu) = tray_menu(app, &prefs.recent, locale) {
+            let _ = tray.set_menu(Some(menu));
+        }
+        let _ = tray.set_tooltip(Some(locale_catalog::text(
+            locale,
+            "Toolbox EX · 离线开发工具箱",
+        )));
+    }
+}
+#[tauri::command]
+async fn set_system_locale(
+    window: WebviewWindow,
+    app: AppHandle,
+    locale: String,
+) -> Result<(), String> {
+    trusted(&window)?;
+    if !locale_catalog::valid_locale(&locale) {
+        return Err("无效的语言设置".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let _transaction = state
+            .settings_update
+            .lock()
+            .map_err(|_| "设置更新暂不可用")?;
+        let prefs = state.prefs.lock().map_err(|_| "设置暂不可用")?.clone();
+        *state.system_locale.lock().map_err(|_| "设置暂不可用")? = locale;
+        refresh_tray(&app, &prefs, &current_locale(&state, &prefs));
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
 fn parse_shortcut(value: &str) -> Result<Option<Shortcut>, String> {
     if value.is_empty() {
         return Ok(None);
@@ -272,11 +282,7 @@ fn save_preferences_inner(
             .lock()
             .map_err(|_| "快捷键状态暂不可用")? = None;
     }
-    if let Some(tray) = app.tray_by_id("my-tools") {
-        if let Ok(menu) = tray_menu(app, &preferences.recent) {
-            let _ = tray.set_menu(Some(menu));
-        }
-    }
+    refresh_tray(app, &preferences, &current_locale(&state, &preferences));
     let _ = app.emit("my-tools:preferences-changed", &preferences);
     Ok(preferences)
 }
@@ -412,6 +418,7 @@ pub fn run() {
                     Some(format!("全局快捷键暂不可用：{error}"));
             }
 
+            let locale = current_locale(&state, &preferences);
             let tray = TrayIconBuilder::with_id("my-tools")
                 .icon(tauri::image::Image::from_bytes(
                     if cfg!(target_os = "macos") {
@@ -421,8 +428,8 @@ pub fn run() {
                     },
                 )?)
                 .icon_as_template(cfg!(target_os = "macos"))
-                .tooltip("Toolbox EX · 离线开发工具箱")
-                .menu(&tray_menu(handle, &preferences.recent)?)
+                .tooltip(locale_catalog::text(&locale, "Toolbox EX · 离线开发工具箱"))
+                .menu(&tray_menu(handle, &preferences.recent, &locale)?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => {
@@ -505,6 +512,7 @@ pub fn run() {
             files::read_dropped_binary_file,
             load_preferences,
             save_preferences,
+            set_system_locale,
             files::open_binary_file,
             files::save_binary_file,
             show_main_window,

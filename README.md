@@ -10,6 +10,10 @@ No account required. No remote conversion service. Your data stays on your devic
 
 [Releases](https://github.com/xzcode/toolbox-ex/releases) · [Build status](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml) · [User guide](docs/USAGE.md)
 
+## Interface languages
+
+Follows the system language by default, with a persisted manual choice in Preferences. Simplified Chinese and English cover the main workspace; Traditional Chinese, Japanese, Korean, German, French, Spanish, Portuguese, Russian, Indonesian and Malay provide localized tool names, common controls and tray labels. Untranslated advanced text falls back to English or the original Chinese. Tool parameters and stored data remain unchanged.
+
 ## Features
 
 | Tool | Capabilities |

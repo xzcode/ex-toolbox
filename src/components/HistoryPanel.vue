@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, activeLocale, displayTabName } from '../i18n';
 import { computed, ref } from 'vue';
 import { PanelRightClose } from '@lucide/vue';
 import { getTool } from '../core/catalog';
@@ -17,53 +18,53 @@ const historyRows = computed(() => {
   const query = historySearch.value.trim().toLowerCase();
   return state.value.history.filter(h => (scope.value === 'all' || h.tab.toolId === toolId.value)
     && (historyType.value === 'all' || h.type === historyType.value)
-    && (!query || (h.tab.name + ' ' + (getTool(h.tab.toolId)?.name || '')).toLowerCase().includes(query)));
+    && (!query || (h.tab.name + ' ' + displayTabName(h.tab.name,getTool(h.tab.toolId)?.name||'') + ' ' + t(getTool(h.tab.toolId)?.name)).toLowerCase().includes(query)));
 });
 const cleanupCutoff = computed(() => retention.value === 'all' ? undefined : retention.value === 'custom' ? (customDate.value ? new Date(customDate.value + 'T00:00:00').getTime() : NaN) : Date.now() - Number(retention.value) * 86400000);
 const cleanupCount = computed(() => state.value.history.filter(h => (scope.value === 'all' || h.tab.toolId === toolId.value) && (cleanupCutoff.value === undefined || h.at < cleanupCutoff.value)).length);
 function restore(id: string) {
   const target = props.workspace.restoreHistory(id);
-  if (target) { emit('restore-tool', target); notice.value = '已在新标签恢复记录。'; }
-  else notice.value = '该历史记录已不存在或无法恢复。';
+  if (target) { emit('restore-tool', target); notice.value = t("已在新标签恢复记录。"); }
+  else notice.value = t("该历史记录已不存在或无法恢复。");
 }
 async function removeHistory(id: string) {
   props.workspace.removeHistory(id);
-  notice.value = await props.workspace.flushLatest() ? '历史记录已删除。' : '已从当前会话删除；本地保存失败，请重试。';
+  notice.value = await props.workspace.flushLatest() ? t("历史记录已删除。") : t("已从当前会话删除；本地保存失败，请重试。");
 }
 async function cleanupHistory() {
   if (Number.isNaN(cleanupCutoff.value)) return;
   const count = props.workspace.clearHistory(cleanupCutoff.value, scope.value === 'current' ? toolId.value : undefined);
   confirmCleanup.value = false;
-  notice.value = await props.workspace.flushLatest() ? '已清理 ' + count + ' 条历史记录。' : '已清理当前会话；本地保存失败，请重试。';
+  notice.value = await props.workspace.flushLatest() ? t("已清理 ") + count + t(" 条历史记录。") : t("已清理当前会话；本地保存失败，请重试。");
 }
-function timeLabel(at: number) { return new Date(at).toLocaleString('zh-CN', { hour12: false }); }
+function timeLabel(at: number) { return new Date(at).toLocaleString(activeLocale.value, { hour12: false }); }
 </script>
 
 <template>
-    <aside class="history-panel" aria-label="历史记录面板">
-      <div class="history-heading"><div><strong>历史记录</strong><span>{{ historyRows.length }} / {{ state.history.length }} 条</span></div><button class="icon-button" type="button" aria-label="收起历史记录" @click="emit('close')"><PanelRightClose :size="17" /></button></div>
+    <aside class="history-panel" :aria-label="t('历史记录面板')">
+      <div class="history-heading"><div><strong>{{ t("历史记录") }}</strong><span>{{ historyRows.length }} / {{ state.history.length }} {{ t("条") }}</span></div><button class="icon-button" type="button" :aria-label="t('收起历史记录')" @click="emit('close')"><PanelRightClose :size="17" /></button></div>
       <div class="history-filters">
-        <select v-model="scope" aria-label="历史范围" @change="confirmCleanup = false"><option value="current">当前工具</option><option value="all">全部工具</option></select>
-        <select v-model="historyType" aria-label="历史类型"><option value="all">全部记录</option><option value="closed">关闭的标签</option><option value="run">运行记录</option></select>
-        <input v-model="historySearch" placeholder="搜索工具或标签" aria-label="搜索历史记录" />
+        <select v-model="scope" :aria-label="t('历史范围')" @change="confirmCleanup = false"><option value="current">{{ t("当前工具") }}</option><option value="all">{{ t("全部工具") }}</option></select>
+        <select v-model="historyType" :aria-label="t('历史类型')"><option value="all">{{ t("全部记录") }}</option><option value="closed">{{ t("关闭的标签") }}</option><option value="run">{{ t("运行记录") }}</option></select>
+        <input v-model="historySearch" :placeholder="t('搜索工具或标签')" :aria-label="t('搜索历史记录')" />
       </div>
       <div class="history-list">
-        <div v-if="!historyRows.length" class="history-empty">暂无符合条件的记录。</div>
+        <div v-if="!historyRows.length" class="history-empty">{{ t("暂无符合条件的记录。") }}</div>
         <div v-for="h in historyRows" :key="h.id" class="history-row">
-          <div class="history-entry"><strong>{{ h.tab.name }}</strong><span>{{ getTool(h.tab.toolId)?.name }} · {{ h.type === 'closed' ? '关闭标签' : '运行' }} · {{ timeLabel(h.at) }}</span></div>
-          <button type="button" class="secondary-button" :aria-label="'恢复历史 ' + h.tab.name" @click="restore(h.id)">恢复</button>
-          <button type="button" class="small-action" :aria-label="'删除历史 ' + h.tab.name" @click="removeHistory(h.id)">删除</button>
+          <div class="history-entry"><strong>{{ displayTabName(h.tab.name,getTool(h.tab.toolId)?.name||'') }}</strong><span>{{ t(getTool(h.tab.toolId)?.name) }} · {{ h.type === 'closed' ? t("关闭标签") : t("运行") }} · {{ timeLabel(h.at) }}</span></div>
+          <button type="button" class="secondary-button" :aria-label="t('恢复历史 ') + displayTabName(h.tab.name,getTool(h.tab.toolId)?.name||'')" @click="restore(h.id)">{{ t("恢复") }}</button>
+          <button type="button" class="small-action" :aria-label="t('删除历史 ') + displayTabName(h.tab.name,getTool(h.tab.toolId)?.name||'')" @click="removeHistory(h.id)">{{ t("删除") }}</button>
         </div>
       </div>
       <div class="history-cleanup">
-        <label>清理范围
-          <select v-model="retention" aria-label="历史清理时间" @change="confirmCleanup = false"><option value="7">超过 7 天</option><option value="30">超过 30 天</option><option value="90">超过 90 天</option><option value="custom">指定日期之前</option><option value="all">全部历史</option></select>
+        <label>{{ t("清理范围") }}
+          <select v-model="retention" :aria-label="t('历史清理时间')" @change="confirmCleanup = false"><option value="7">{{ t("超过 7 天") }}</option><option value="30">{{ t("超过 30 天") }}</option><option value="90">{{ t("超过 90 天") }}</option><option value="custom">{{ t("指定日期之前") }}</option><option value="all">{{ t("全部历史") }}</option></select>
         </label>
-        <input v-if="retention === 'custom'" v-model="customDate" type="date" aria-label="清理截止日期" @change="confirmCleanup = false" />
-        <button type="button" class="small-action" :disabled="!cleanupCount" @click="confirmCleanup = true">清理 {{ cleanupCount }} 条</button>
-        <template v-if="confirmCleanup"><span>确定删除 {{ cleanupCount }} 条记录？</span><button type="button" class="secondary-button" @click="cleanupHistory">确认清理</button><button class="small-action" @click="confirmCleanup = false">取消</button></template>
+        <input v-if="retention === 'custom'" v-model="customDate" type="date" :aria-label="t('清理截止日期')" @change="confirmCleanup = false" />
+        <button type="button" class="small-action" :disabled="!cleanupCount" @click="confirmCleanup = true">{{ t("清理") }} {{ cleanupCount }} {{ t("条") }}</button>
+        <template v-if="confirmCleanup"><span>{{ t("确定删除") }} {{ cleanupCount }} {{ t("条记录？") }}</span><button type="button" class="secondary-button" @click="cleanupHistory">{{ t("确认清理") }}</button><button class="small-action" @click="confirmCleanup = false">{{ t("取消") }}</button></template>
       </div>
-      <p class="history-note">恢复到新标签；仅手动删除历史，不影响已打开的标签。</p>
+      <p class="history-note">{{ t("恢复到新标签；仅手动删除历史，不影响已打开的标签。") }}</p>
       <p v-if="notice" class="history-note" role="status">{{ notice }}</p>
     </aside>
 </template>

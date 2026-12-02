@@ -10,6 +10,10 @@
 
 [安装包](https://github.com/xzcode/toolbox-ex/releases) · [构建状态](https://github.com/xzcode/toolbox-ex/actions/workflows/desktop.yml) · [使用指南](docs/USAGE.md)
 
+## 界面语言
+
+默认跟随系统，可在偏好设置手动切换并持久保存。简体中文与英文覆盖主要工作台；繁体中文、日语、韩语、德语、法语、西班牙语、葡萄牙语、俄语、印尼语、马来语目前覆盖工具名称、公共控件和托盘，未完成的高级文案回退英文或原始中文。切换不改变工具参数或存档数据。
+
 ## 工具功能
 
 | 工具 | 能力 |

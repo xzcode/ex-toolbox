@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n';
 import { computed, ref } from 'vue';
 import { isLosslessNumber } from 'lossless-json';
 import { ChevronRight } from '@lucide/vue';
@@ -23,7 +24,7 @@ const valueType = computed(() => isLosslessNumber(props.value) ? 'number' : type
       <span v-if="name !== undefined" class="tree-key">{{ name }}</span>
       <span v-if="name !== undefined" class="tree-punctuation">:</span>
       <span class="tree-punctuation">{{ array ? '[' : '{' }}</span>
-      <span class="tree-count">{{ entries.length }} {{ array ? '项' : '个属性' }}</span>
+      <span class="tree-count">{{ entries.length }} {{ array ? t("项") : t("个属性") }}</span>
       <span class="tree-punctuation">{{ array ? ']' : '}' }}</span>
     </button>
     <div v-else class="tree-leaf">
@@ -33,8 +34,8 @@ const valueType = computed(() => isLosslessNumber(props.value) ? 'number' : type
     </div>
     <div v-if="open && isObject && depth < 30" class="tree-children">
       <JsonTree v-for="[key, child] in entries.slice(0, 200)" :key="key" :value="child" :name="key" :depth="depth + 1" />
-      <span v-if="entries.length > 200" class="tree-limit">仅展示前 200 项，请使用文本视图查看完整结果。</span>
+      <span v-if="entries.length > 200" class="tree-limit">{{ t("仅展示前 200 项，请使用文本视图查看完整结果。") }}</span>
     </div>
-    <span v-if="open && isObject && depth >= 30" class="tree-limit">已达到树形视图显示深度，请使用文本视图。</span>
+    <span v-if="open && isObject && depth >= 30" class="tree-limit">{{ t("已达到树形视图显示深度，请使用文本视图。") }}</span>
   </div>
 </template>

@@ -1,8 +1,11 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { isLanguageChoice, type LanguageChoice, type LocaleCode } from '../i18n';
+import { version as appVersion } from '../../package.json';
 
 export interface DesktopPreferences {
+  language: LanguageChoice;
   theme: 'system' | 'light' | 'dark' | 'pure-black' | 'gray' | 'soft-light';
   favorites: string[];
   recent: string[];
@@ -25,11 +28,11 @@ export interface DesktopStatus {
 export interface UpdateStatus { available: boolean; version?: string | null; notes?: string | null; message: string }
 
 export const defaultPreferences: DesktopPreferences = {
-  theme: 'system', favorites: [], recent: [], shortcut: 'CmdOrCtrl+Shift+Space', closeToTray: true, lastTool: 'json',
+  language: 'system', theme: 'system', favorites: [], recent: [], shortcut: 'CmdOrCtrl+Shift+Space', closeToTray: true, lastTool: 'json',
 };
 const PREFERENCES_KEY = 'my-tools.preferences.v1';
 const encoder = new TextEncoder();
-const preferenceKeys = ['theme', 'favorites', 'recent', 'shortcut', 'closeToTray', 'lastTool'];
+const preferenceKeys = ['language', 'theme', 'favorites', 'recent', 'shortcut', 'closeToTray', 'lastTool'];
 
 export function isDesktop(): boolean { return isTauri(); }
 
@@ -41,6 +44,8 @@ function validatePreferences(value: unknown): DesktopPreferences {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('偏好设置无效');
   const record = value as Record<string, unknown>;
   if (Object.keys(record).some(key => !preferenceKeys.includes(key))) throw new Error('只允许保存工具偏好，不能保存处理内容');
+  const language = record.language === undefined ? 'system' : record.language;
+  if (!isLanguageChoice(language)) throw new Error('无效的语言设置');
   const id = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9-]{1,64}$/.test(s);
   if (!['system', 'light', 'dark', 'pure-black', 'gray', 'soft-light'].includes(String(record.theme))
     || typeof record.closeToTray !== 'boolean'
@@ -49,6 +54,7 @@ function validatePreferences(value: unknown): DesktopPreferences {
     || !Array.isArray(record.favorites) || record.favorites.length > 100 || !record.favorites.every(id)
     || !Array.isArray(record.recent) || record.recent.length > 20 || !record.recent.every(id)) throw new Error('偏好设置格式无效');
   return {
+    language,
     theme: record.theme as DesktopPreferences['theme'],
     favorites: [...new Set(record.favorites as string[])], recent: [...new Set(record.recent as string[])],
     shortcut: record.shortcut.trim(), closeToTray: record.closeToTray, lastTool: record.lastTool,
@@ -56,7 +62,7 @@ function validatePreferences(value: unknown): DesktopPreferences {
 }
 
 export async function loadPreferences(): Promise<DesktopPreferences> {
-  if (isDesktop()) return invoke<DesktopPreferences>('load_preferences');
+  if (isDesktop()) return validatePreferences(await invoke<DesktopPreferences>('load_preferences'));
   try {
     const text = localStorage.getItem(PREFERENCES_KEY);
     return text ? validatePreferences(JSON.parse(text)) : cloneDefaults();
@@ -289,9 +295,13 @@ export async function onPreferencesChanged(handler: (preferences: DesktopPrefere
   };
 }
 
+export async function syncSystemLocale(locale: LocaleCode): Promise<void> {
+  if(isDesktop()) await invoke('set_system_locale', { locale });
+}
+
 export async function getDesktopStatus(): Promise<DesktopStatus> {
   if (isDesktop()) return invoke<DesktopStatus>('get_desktop_status');
-  return { version: '0.7.0', platform: 'browser', shortcut: '', shortcutError: null, trayAvailable: false, updaterEnabled: false };
+  return { version: appVersion, platform: 'browser', shortcut: '', shortcutError: null, trayAvailable: false, updaterEnabled: false };
 }
 
 export async function checkForUpdates(): Promise<UpdateStatus> {

@@ -4,6 +4,8 @@ use std::{collections::HashSet, fs, io::Write, path::Path};
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Preferences {
+    #[serde(default = "default_language")]
+    pub language: String,
     pub theme: String,
     pub favorites: Vec<String>,
     pub recent: Vec<String>,
@@ -12,9 +14,14 @@ pub struct Preferences {
     pub last_tool: String,
 }
 
+fn default_language() -> String {
+    "system".into()
+}
+
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            language: default_language(),
             theme: "system".into(),
             favorites: vec![],
             recent: vec![],
@@ -35,6 +42,9 @@ pub fn valid_tool_id(id: &str) -> bool {
 
 impl Preferences {
     pub fn validate(&mut self) -> Result<(), String> {
+        if !crate::locale_catalog::valid_choice(&self.language) {
+            return Err("无效的语言设置".into());
+        }
         if ![
             "system",
             "light",
@@ -136,6 +146,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn legacy_preferences_migrate_without_resetting_values() {
+        let mut value = serde_json::to_value(Preferences::default()).unwrap();
+        value.as_object_mut().unwrap().remove("language");
+        value["theme"] = serde_json::json!("pure-black");
+        value["lastTool"] = serde_json::json!("bank-card");
+        let mut prefs: Preferences = serde_json::from_value(value).unwrap();
+        assert_eq!(prefs.language, "system");
+        assert_eq!(prefs.theme, "pure-black");
+        assert_eq!(prefs.last_tool, "bank-card");
+        prefs.language = "ja".into();
+        prefs.validate().unwrap();
+        prefs.language = "invalid".into();
+        assert!(prefs.validate().is_err());
+    }
     #[test]
     fn corrupted_preferences_fall_back_safely() {
         let dir = tempfile::tempdir().unwrap();

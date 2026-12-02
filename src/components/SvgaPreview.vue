@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { FolderOpen, Play, Pause, Square, SkipBack, SkipForward, Trash2, Film, LoaderCircle } from '@lucide/vue';
 import type { ToolTab } from '../core/workspace';
@@ -13,7 +14,7 @@ const props = defineProps<{ tab: ToolTab }>();
 const emit = defineEmits<{ (e:'open'):void; (e:'clear'):void; (e:'loaded', tab: ToolTab, value: ToolResult):void }>();
 const canvas = ref<HTMLCanvasElement>();
 const loading = ref(false), error = ref(''), playing = ref(false), loop = ref(true), frame = ref(0);
-const phase = ref('正在读取本地动画…'), warnings=ref<string[]>([]);
+const phase = ref(t("正在读取本地动画…")), warnings=ref<string[]>([]);
 const background = ref('checker');
 const meta = ref<({ format: string; fileBytes: number } & ReturnType<typeof validateSvgaMetadata>) | null>(null);
 const duration = computed(() => meta.value ? meta.value.duration.toFixed(2) : '0.00');
@@ -37,9 +38,9 @@ function parseLocal(bytes:Uint8Array):Promise<SvgaMovie>{
     worker=local;
     let settled=false;
     const finish=()=>{if(settled)return false;settled=true;local.terminate();if(worker===local){worker=undefined;cancelParse=undefined;}return true;};
-    cancelParse=()=>{if(finish())reject(Error('预览已取消。'));};
+    cancelParse=()=>{if(finish())reject(Error(t("预览已取消。")));};
     local.onmessage=(e:MessageEvent<{movie?:SvgaMovie;error?:string}>)=>{
-      if(!finish())return;if(e.data.movie)resolve(e.data.movie);else reject(Error(e.data.error||'SVGA 解析失败。'));
+      if(!finish())return;if(e.data.movie)resolve(e.data.movie);else reject(Error(e.data.error||t("SVGA 解析失败。")));
     };
     local.onerror=e=>{e.preventDefault();if(finish())fallback();};
     local.onmessageerror=()=>{if(finish())fallback();};
@@ -53,7 +54,7 @@ function draw(value:number) {
 }
 function seek(value:number){
   pause();
-  try{draw(value);}catch(e){error.value=e instanceof Error?e.message:'帧定位失败。';}
+  try{draw(value);}catch(e){error.value=e instanceof Error?e.message:t("帧定位失败。");}
 }
 function start(){
   if(!renderer||!meta.value||meta.value.frames<2)return;
@@ -69,7 +70,7 @@ function start(){
       const next=raw%frames;
       if(next!==frame.value)draw(next);
       animation=requestAnimationFrame(tick);
-    }catch(e){pause();error.value=e instanceof Error?e.message:'动画渲染失败。';}
+    }catch(e){pause();error.value=e instanceof Error?e.message:t("动画渲染失败。");}
   }
   animation=requestAnimationFrame(tick);
 }
@@ -77,29 +78,29 @@ async function load(){
   const token=++generation, tab=props.tab;
   dispose();loading.value=false;error.value='';meta.value=null;frame.value=0;warnings.value=[];
   if(!tab.input)return;
-  loading.value=true;phase.value='正在读取并解压本地动画…';
+  loading.value=true;phase.value=t("正在读取并解压本地动画…");
   try{
     const bytes=decodeBase64Bytes(tab.input);
     const movie=await parseLocal(bytes);
     if(token!==generation)return;
     const info=validateSvgaMetadata(movie);
-    phase.value='正在初始化图片和画布…';
+    phase.value=t("正在初始化图片和画布…");
     await nextTick();if(token!==generation||!canvas.value)return;
     const localRenderer=new SvgaRenderer(canvas.value,movie);renderer=localRenderer;
     await localRenderer.initialize((loaded,total)=>{
-      if(token===generation)phase.value='正在解码内嵌图片 '+loaded+' / '+total+'…';
+      if(token===generation)phase.value=t("正在解码内嵌图片 ")+loaded+' / '+total+'…';
     });
     if(token!==generation)return;
     meta.value={...info,format:movie.version,fileBytes:bytes.length};warnings.value=movie.warnings;
-    const summary=info.width+' × '+info.height+' · '+info.fps+' FPS · '+info.frames+' 帧';
+    const summary=info.width+' × '+info.height+' · '+info.fps+' FPS · '+info.frames+t(" 帧");
     emit('loaded',tab,{kind:'json',output:JSON.stringify({file:tab.fileName,...meta.value},null,2),summary,warnings:movie.warnings});
     if(info.frames>1)start();
   }catch(e){
-    if(token===generation){dispose();meta.value=null;error.value=e instanceof Error?e.message:String(e||'SVGA 无法解析。');}
+    if(token===generation){dispose();meta.value=null;error.value=e instanceof Error?e.message:String(e||t("SVGA 无法解析。"));}
   }finally{if(token===generation)loading.value=false;}
 }
-function cancelLoad(){generation++;dispose();loading.value=false;meta.value=null;error.value='已取消预览，可重新解析。';}
-function play(){try{if(playing.value)pause();else start();}catch(e){error.value=e instanceof Error?e.message:'播放失败。';}}
+function cancelLoad(){generation++;dispose();loading.value=false;meta.value=null;error.value=t("已取消预览，可重新解析。");}
+function play(){try{if(playing.value)pause();else start();}catch(e){error.value=e instanceof Error?e.message:t("播放失败。");}}
 function stop(){seek(0);}
 onMounted(()=>{void load();});
 watch(()=>props.tab.input,()=>{void load();},{flush:'post'});
@@ -108,28 +109,28 @@ onBeforeUnmount(()=>{generation++;dispose();});
 
 <template>
   <div class="svga-preview">
-    <div class="svga-toolbar"><button class="secondary-button" type="button" @click="emit('open')"><FolderOpen :size="16"/>打开 SVGA 文件</button><span class="file-name">{{ tab.fileName || '未选择文件' }}</span><button v-if="tab.input" type="button" class="small-action" @click="emit('clear')"><Trash2 :size="14"/>清空</button></div>
+    <div class="svga-toolbar"><button class="secondary-button" type="button" @click="emit('open')"><FolderOpen :size="16"/>{{ t("打开 SVGA 文件") }}</button><span class="file-name">{{ tab.fileName || t("未选择文件") }}</span><button v-if="tab.input" type="button" class="small-action" @click="emit('clear')"><Trash2 :size="14"/>{{ t("清空") }}</button></div>
     <div class="svga-layout">
       <div class="svga-stage" :data-background="background">
-        <canvas v-show="meta" ref="canvas" aria-label="SVGA 动画画布"></canvas>
-        <div v-if="loading" class="svga-empty"><LoaderCircle :size="30" class="spin"/><strong>{{ phase }}</strong><button type="button" class="secondary-button" @click="cancelLoad">取消解析</button></div>
-        <div v-else-if="!meta" class="svga-empty"><Film :size="38"/><strong>{{ error ? '无法预览该文件' : '打开或拖入 .svga 文件' }}</strong><span>{{ error || '支持 SVGA 1.x / 2.x · 本地文件' }}</span><button v-if="tab.input" type="button" class="secondary-button" @click="load">重新解析</button><button v-else type="button" class="small-action" @click="emit('open')">选择本地文件</button></div>
+        <canvas v-show="meta" ref="canvas" :aria-label="t('SVGA 动画画布')"></canvas>
+        <div v-if="loading" class="svga-empty"><LoaderCircle :size="30" class="spin"/><strong>{{ phase }}</strong><button type="button" class="secondary-button" @click="cancelLoad">{{ t("取消解析") }}</button></div>
+        <div v-else-if="!meta" class="svga-empty"><Film :size="38"/><strong>{{ error ? t("无法预览该文件") : t("打开或拖入 .svga 文件") }}</strong><span>{{ error || t("支持 SVGA 1.x / 2.x · 本地文件") }}</span><button v-if="tab.input" type="button" class="secondary-button" @click="load">{{ t("重新解析") }}</button><button v-else type="button" class="small-action" @click="emit('open')">{{ t("选择本地文件") }}</button></div>
       </div>
       <div class="svga-info">
-        <strong>动画属性</strong>
-        <dl><dt>版本</dt><dd>{{ meta?.format ?? '—' }}</dd><dt>画布</dt><dd>{{ meta ? meta.width + ' × ' + meta.height + ' px' : '—' }}</dd><dt>帧率</dt><dd>{{ meta ? meta.fps + ' FPS' : '—' }}</dd><dt>总帧数</dt><dd>{{ meta?.frames ?? '—' }}</dd><dt>时长</dt><dd>{{ meta ? duration + ' s' : '—' }}</dd><dt>图层</dt><dd>{{ meta?.layers ?? '—' }}</dd><dt>文件大小</dt><dd>{{ meta ? (meta.fileBytes / 1024).toFixed(1) + ' KiB' : '—' }}</dd></dl>
-        <label>背景<select v-model="background" aria-label="预览背景"><option value="checker">透明棋盘格</option><option value="white">白色</option><option value="dark">深色</option></select></label>
-        <label class="loop-control"><input v-model="loop" type="checkbox"/>循环播放</label>
-        <small>仅在设备上处理。当前播放器不支持音频。</small><small v-for="warning in warnings" :key="warning" class="svga-warning">{{ warning }}</small>
+        <strong>{{ t("动画属性") }}</strong>
+        <dl><dt>{{ t("版本") }}</dt><dd>{{ meta?.format ?? '—' }}</dd><dt>{{ t("画布") }}</dt><dd>{{ meta ? meta.width + ' × ' + meta.height + ' px' : '—' }}</dd><dt>{{ t("帧率") }}</dt><dd>{{ meta ? meta.fps + ' FPS' : '—' }}</dd><dt>{{ t("总帧数") }}</dt><dd>{{ meta?.frames ?? '—' }}</dd><dt>{{ t("时长") }}</dt><dd>{{ meta ? duration + ' s' : '—' }}</dd><dt>{{ t("图层") }}</dt><dd>{{ meta?.layers ?? '—' }}</dd><dt>{{ t("文件大小") }}</dt><dd>{{ meta ? (meta.fileBytes / 1024).toFixed(1) + ' KiB' : '—' }}</dd></dl>
+        <label>{{ t("背景") }}<select v-model="background" :aria-label="t('预览背景')"><option value="checker">{{ t("透明棋盘格") }}</option><option value="white">{{ t("白色") }}</option><option value="dark">{{ t("深色") }}</option></select></label>
+        <label class="loop-control"><input v-model="loop" type="checkbox"/>{{ t("循环播放") }}</label>
+        <small>{{ t("仅在设备上处理。当前播放器不支持音频。") }}</small><small v-for="warning in warnings" :key="warning" class="svga-warning">{{ warning }}</small>
       </div>
     </div>
     <div class="svga-controls">
-      <button type="button" class="icon-button" aria-label="上一帧" :disabled="!meta" @click="seek(frame-1)"><SkipBack :size="16"/></button>
-      <button type="button" class="primary-button" :aria-label="playing?'暂停动画':'播放动画'" :disabled="!meta" @click="play"><Pause v-if="playing" :size="15"/><Play v-else :size="15"/>{{ playing ? '暂停' : '播放' }}</button>
-      <button type="button" class="icon-button" aria-label="停止动画" :disabled="!meta" @click="stop"><Square :size="16"/></button>
-      <button type="button" class="icon-button" aria-label="下一帧" :disabled="!meta" @click="seek(frame+1)"><SkipForward :size="16"/></button>
-      <input type="range" aria-label="动画帧进度" min="0" :max="Math.max(0,(meta?.frames??1)-1)" :value="frame" :disabled="!meta" @input="seek(Number(($event.target as HTMLInputElement).value))"/>
-      <span class="frame-label">{{ meta ? frame + 1 : 0 }} / {{ meta?.frames ?? 0 }} 帧</span>
+      <button type="button" class="icon-button" :aria-label="t('上一帧')" :disabled="!meta" @click="seek(frame-1)"><SkipBack :size="16"/></button>
+      <button type="button" class="primary-button" :aria-label="playing?t('暂停动画'):t('播放动画')" :disabled="!meta" @click="play"><Pause v-if="playing" :size="15"/><Play v-else :size="15"/>{{ playing ? t("暂停") : t("播放") }}</button>
+      <button type="button" class="icon-button" :aria-label="t('停止动画')" :disabled="!meta" @click="stop"><Square :size="16"/></button>
+      <button type="button" class="icon-button" :aria-label="t('下一帧')" :disabled="!meta" @click="seek(frame+1)"><SkipForward :size="16"/></button>
+      <input type="range" :aria-label="t('动画帧进度')" min="0" :max="Math.max(0,(meta?.frames??1)-1)" :value="frame" :disabled="!meta" @input="seek(Number(($event.target as HTMLInputElement).value))"/>
+      <span class="frame-label">{{ meta ? frame + 1 : 0 }} / {{ meta?.frames ?? 0 }} {{ t("帧") }}</span>
     </div>
     <p v-if="error && meta" class="svga-error" role="status">{{ error }}</p>
   </div>

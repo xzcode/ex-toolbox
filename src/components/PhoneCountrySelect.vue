@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, regionName } from '../i18n';
 import { computed, ref, nextTick, onBeforeUnmount, onMounted } from 'vue';
 import { phoneCountries } from '../core/phone';
 import 'flag-icons/css/flag-icons.min.css';
@@ -12,7 +13,7 @@ const query = ref('');
 const selected = computed(() => phoneCountries.find(c => c.code === props.modelValue) ?? phoneCountries[0]!);
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase();
-  return !q ? phoneCountries : phoneCountries.filter(c => (c.name + ' ' + c.english + ' ' + c.code + ' ' + c.dial).toLowerCase().includes(q));
+  return !q ? phoneCountries : phoneCountries.filter(c => (c.name + ' ' + regionName(c.code,c.name) + ' ' + c.english + ' ' + c.code + ' ' + c.dial).toLowerCase().includes(q));
 });
 function flag(code: string) { return 'fi fi-' + (code === 'AC' ? 'sh-ac' : code === 'TA' ? 'sh-ta' : code.toLowerCase()); }
 function toggle() {
@@ -26,20 +27,20 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside));
 </script>
 <template>
   <div ref="root" class="phone-country" @keydown.esc.stop="open = false">
-    <button type="button" class="country-trigger" aria-label="国家 / 地区与区号" :aria-expanded="open" @click="toggle">
+    <button type="button" class="country-trigger" :aria-label="t('国家 / 地区与区号')" :aria-expanded="open" @click="toggle">
       <span :class="flag(selected.code)" aria-hidden="true"></span>
-      <strong>{{ selected.dial }}</strong><span class="country-title">{{ selected.name }}</span><span class="country-arrow">⌄</span>
+      <strong>{{ selected.dial }}</strong><span class="country-title">{{ regionName(selected.code,selected.name) }}</span><span class="country-arrow">⌄</span>
     </button>
     <div v-if="open" class="country-popup">
-      <input ref="searchInput" v-model="query" placeholder="国家、英文名称、ISO 代码或 +区号" aria-label="搜索国家或区号" @keydown.enter.prevent="filtered.length && choose(filtered[0]!.code)" />
-      <div class="country-scroll" role="listbox" aria-label="国际区号">
+      <input ref="searchInput" v-model="query" :placeholder="t('国家、英文名称、ISO 代码或 +区号')" :aria-label="t('搜索国家或区号')" @keydown.enter.prevent="filtered.length && choose(filtered[0]!.code)" />
+      <div class="country-scroll" role="listbox" :aria-label="t('国际区号')">
         <button v-for="country in filtered" :key="country.code" type="button" role="option"
           :aria-selected="country.code === modelValue" @click="choose(country.code)">
-          <span :class="flag(country.code)" aria-hidden="true"></span><span>{{ country.name }} <small>{{ country.code }}</small></span><strong>{{ country.dial }}</strong>
+          <span :class="flag(country.code)" aria-hidden="true"></span><span>{{ regionName(country.code,country.name) }} <small>{{ country.code }}</small></span><strong>{{ country.dial }}</strong>
         </button>
-        <p v-if="!filtered.length">没有匹配的国家或地区</p>
+        <p v-if="!filtered.length">{{ t("没有匹配的国家或地区") }}</p>
       </div>
-      <small class="country-count">共 {{ phoneCountries.length }} 个国家和地区</small>
+      <small class="country-count">{{ t("共") }} {{ phoneCountries.length }} {{ t("个国家和地区") }}</small>
     </div>
   </div>
 </template>
