@@ -47,5 +47,5 @@
       "source": "SVG wrapper of design/v2.0/rollout/v2.4/icons/ex-toolbox/native.png"
     }
   },
-  "notes": "Existing status/tray glyphs and application identifiers are unchanged. Mobile builds and native shell appearance still require platform verification."
+  "notes": "The system tray and macOS menu bar reuse the pinned 32x32 application icon, without template rendering. Application identifiers are unchanged. Native shell appearance still requires platform verification."
 }

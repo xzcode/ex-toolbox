@@ -420,14 +420,12 @@ pub fn run() {
 
             let locale = current_locale(&state, &preferences);
             let tray = TrayIconBuilder::with_id("my-tools")
-                .icon(tauri::image::Image::from_bytes(
-                    if cfg!(target_os = "macos") {
-                        include_bytes!("../icons/tray.png")
-                    } else {
-                        include_bytes!("../icons/32x32.png")
-                    },
-                )?)
-                .icon_as_template(cfg!(target_os = "macos"))
+                // Use the same approved EX Brand asset on every platform.
+                // macOS template rendering would discard the product's colors.
+                .icon(tauri::image::Image::from_bytes(include_bytes!(
+                    "../icons/32x32.png"
+                ))?)
+                .icon_as_template(false)
                 .tooltip(locale_catalog::text(&locale, "EX Toolbox · 离线开发工具箱"))
                 .menu(&tray_menu(handle, &preferences.recent, &locale)?)
                 .show_menu_on_left_click(false)

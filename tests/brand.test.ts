@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import pkg from '../package.json';
 import conf from '../src-tauri/tauri.conf.json';
 import native from '../src/i18n/native.json';
@@ -24,4 +26,15 @@ describe('EX Toolbox branding',()=>{
    expect(locale.tray['打开 EX Toolbox']).toContain('EX Toolbox');
   }
  });
+ it('uses the pinned brand icon in the native tray, including macOS, without monochrome template rendering',()=>{
+  const nativeSource=readFileSync(new URL('../src-tauri/src/lib.rs',import.meta.url),'utf8');
+  const tray= nativeSource.slice(nativeSource.indexOf('let tray = TrayIconBuilder::with_id('),nativeSource.indexOf('.on_menu_event(',nativeSource.indexOf('let tray = TrayIconBuilder::with_id(')));
+  expect(tray).toMatch(/\.icon\(tauri::image::Image::from_bytes\(include_bytes!\(\s*"\.\.\/icons\/32x32\.png"\s*\)\)\?\)/);
+  expect(tray).toContain('.icon_as_template(false)');
+  expect(tray).not.toContain('tray.png');
+  expect(existsSync(new URL('../src-tauri/icons/tray.png',import.meta.url))).toBe(false);
+  const icon=readFileSync(new URL('../src-tauri/icons/32x32.png',import.meta.url));
+  expect(createHash('sha256').update(icon).digest('hex')).toBe(brand.files['src-tauri/icons/32x32.png'].sha256);
+ });
+
 });

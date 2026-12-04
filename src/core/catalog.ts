@@ -15,7 +15,7 @@ export const categories: { id: ToolCategory; name: string }[] = [
 
 export const tools: ToolDefinition[] = [
   { id: 'json', name: 'JSON 工作台', description: '格式化、压缩与校验，保留大整数精度。', category: 'data', icon: 'braces', keywords: ['json', '格式化', '压缩', '校验', '树', '路径'],
-    inputLabel: 'JSON 输入', sampleInput: '{"project":"EX Toolbox","version":"0.9.1","offline":true,"tools":["JSON","Base64","字符串拼接"],"settings":{"theme":"system","saveContent":true}}',
+    inputLabel: 'JSON 输入', sampleInput: '{"project":"EX Toolbox","version":"0.9.2","offline":true,"tools":["JSON","Base64","字符串拼接"],"settings":{"theme":"system","saveContent":true}}',
     options: [select('indent', '缩进', [['2', '2 个空格'], ['4', '4 个空格'], ['tab', 'Tab']]), text('path', '提取路径', '$.settings.theme', '支持 $.key[0]、$["key.with.dot"] 或 JSON Pointer /key/0')],
     actions: actions(['format', '格式化'], ['minify', '压缩'], ['validate', '校验'], ['sort', '排序键名'], ['escape', '转义'], ['unescape', '反转义'], ['path', '提取路径'], ['tree', '树形概览']), defaultAction: 'format', extension: 'json', supportsBatch: true },
   { id: 'string-join', name: '字符串拼接', description: '多行变一行，自定义分隔符、包裹与前后缀。', category: 'text', icon: 'link', keywords: ['join', 'string', '字符串', '拼接', '前后缀'],

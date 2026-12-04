@@ -1,3 +1,7 @@
+# EX Toolbox · v0.9.2 托盘图标修复
+
+基于 EX Brand V2.4 更新提交 9975d0f。旧版仅 macOS 托盘引用独立的 tray.png 且启用模板模式，导致菜单栏仍显示旧代码符号。现在所有平台统一引用固定品牌的 32x32.png，关闭模板模式，删除旧 tray.png；保留安装包图标及应用标识。增加源码路径、模板模式、旧资源移除与品牌哈希回归测试。真实 macOS 菜单栏效果待安装版验收。
+
 # EX Toolbox · v0.9.1 品牌迁移
 
 当前仓库：\`xzcode/ex-toolbox\`，默认分支 \`master\`。产品名称统一为 EX Toolbox（此前为 Toolbox EX / My Tools），更新 UI、12 种语言相关文案、README、安装包产品名、发布草稿标题、导出名称与 npm 项目标识。保持 \`io.xzcode.mytools\`、Rust 包名、IPC、存档及 AES 格式、现有 Logo 图像、签名/更新变量不变。新安装默认密钥目录为 EX Toolbox/Keys；此前已有 My Tools/Keys 或 Toolbox EX/Keys 时沿用原路径，显式目录优先，不自动移动文件。补齐 M10 原生语言同步接口权限。以下历史版本的产品名、草稿及附件名称按当时实际情况保留。
