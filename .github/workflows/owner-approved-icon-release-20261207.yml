@@ -46,6 +46,8 @@ jobs:
              m=re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?(.+)',line.strip())
              assert m,line
              filename=pathlib.PurePosixPath(m[2]).name
+             # GitHub normalizes spaces in release attachment filenames.
+             if filename not in assets:filename=filename.replace(' ','.')
              assert filename in assets and assets[filename]['digest']=='sha256:'+m[1].lower(),filename
              verified.add(filename)
            for suffix in p['suffix']:
