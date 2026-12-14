@@ -1,11 +1,17 @@
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { prepareMacIcon } from './prepare-macos-icon.mjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const env = { ...process.env };
 const args = ['build', '--ci'];
 const overlay = { bundle: {} };
+if (process.platform === 'darwin') {
+  const config = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
+  // Keep the ICNS fallback and all existing platform icon exports. Only macOS receives the native catalog.
+  overlay.bundle.icon = [...config.bundle.icon, prepareMacIcon()];
+}
 if (env.BUILD_TARGET) args.push('--target', env.BUILD_TARGET);
 if (env.BUILD_BUNDLE) args.push('--bundles', env.BUILD_BUNDLE);
 // Empty optional secrets must not override Tauri's ad-hoc macOS signing default.

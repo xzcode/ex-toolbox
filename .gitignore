@@ -12,5 +12,6 @@ playwright-report/
 *.log
 artifacts/
 src-tauri/tauri.updater.generated.json
+src-tauri/icons/macos-generated/
 
 src-tauri/crypto-core/target/

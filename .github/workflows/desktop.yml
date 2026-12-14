@@ -81,7 +81,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-26
             target: aarch64-apple-darwin
             bundle: dmg
             label: macOS-Apple-Silicon
@@ -151,6 +151,11 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: node scripts/build-desktop.mjs
+      - name: Verify native macOS app icon and render Dock-scale evidence
+        if: runner.os == 'macOS'
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+        run: node scripts/verify-macos-icon.mjs
       - name: Collect installers and checksums
         env:
           BUILD_TARGET: ${{ matrix.target }}

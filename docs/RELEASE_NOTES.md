@@ -1,3 +1,9 @@
+# EX Toolbox 0.9.3 · macOS Dock 图标适配
+
+- 新版 macOS 使用编译后的原生 AppIcon Assets.car；从原批准的紫色品牌图标生成不带第二层外壳的满幅图层。
+- 保留旧版 ICNS、Windows/Linux 图标、菜单栏图标以及原应用标识。
+- 新增原生应用资源校验和系统图标 64px / 512px 渲染检查，检测灰白色第二层底板。实际设备验收仍以安装效果为准。
+
 # EX Toolbox 0.9.2 · 系统托盘图标修复
 
 - macOS 菜单栏和 Windows / Linux 托盘统一使用 EX Brand V2.4 已校验的 32x32 应用图标。

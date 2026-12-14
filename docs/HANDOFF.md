@@ -1,3 +1,7 @@
+# EX Toolbox · v0.9.3 macOS Dock icon adaptation
+
+The reported grey outer tile is separate from the v0.9.2 tray fix. Build a macOS-only native Icon Composer asset catalog with a full-bleed layer derived from pinned V2.4 brand art and a single system mask. Preserve all existing image files, fallback ICNS and application identity. Native build verification checks the packaged Assets.car, Info.plist and system-resolved renders, with a colored-span gate for a second neutral tile. Real user-device Dock/Finder appearance remains pending until installation.
+
 # EX Toolbox · v0.9.2 托盘图标修复
 
 基于 EX Brand V2.4 更新提交 9975d0f。旧版仅 macOS 托盘引用独立的 tray.png 且启用模板模式，导致菜单栏仍显示旧代码符号。现在所有平台统一引用固定品牌的 32x32.png，关闭模板模式，删除旧 tray.png；保留安装包图标及应用标识。增加源码路径、模板模式、旧资源移除与品牌哈希回归测试。真实 macOS 菜单栏效果待安装版验收。
