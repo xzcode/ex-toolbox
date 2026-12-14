@@ -100,5 +100,11 @@
   "最近 · {0}": "Zuletzt · {0}",
   "退出 EX Toolbox": "EX Toolbox beenden",
   "EX Toolbox · 离线开发工具箱": "EX Toolbox · Offline-Entwicklerwerkzeuge",
-  "副本": "Kopie"
+  "副本": "Kopie",
+  "已打开的工具": "Geöffnete Werkzeuge",
+  "打开其他工具": "Weiteres Werkzeug öffnen",
+  "向左滚动工具标签": "Werkzeug-Tabs nach links scrollen",
+  "向右滚动工具标签": "Werkzeug-Tabs nach rechts scrollen",
+  "关闭工具并保留工作台历史": "Werkzeug schließen und Arbeitsverlauf behalten",
+  "关闭工具 {0}": "Werkzeug {0} schließen"
 }

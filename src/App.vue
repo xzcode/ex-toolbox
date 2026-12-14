@@ -3,11 +3,12 @@ import { t, activeLocale, setLanguage, localizeTool, languageOptions, resolveLoc
 import { version as appVersion } from '../package.json';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { parse } from 'lossless-json';
-import { Search, Star, Settings2, ChevronRight, ArrowUpRight, Copy, ClipboardPaste, FolderOpen, Download, ArrowLeftRight, Trash2, Play, Square, Check, X, Moon, Sun, ShieldCheck, CornerDownLeft, SlidersHorizontal, Files, CircleAlert, LoaderCircle, PanelLeftClose, PanelLeftOpen, PanelRightOpen, PanelRightClose, Keyboard, CheckCircle2, RotateCcw, ArrowRight, PackageCheck } from '@lucide/vue';
+import { Search, Star, Settings2, ArrowUpRight, Copy, ClipboardPaste, FolderOpen, Download, ArrowLeftRight, Trash2, Play, Square, Check, X, Moon, Sun, ShieldCheck, CornerDownLeft, SlidersHorizontal, Files, CircleAlert, LoaderCircle, PanelLeftClose, PanelLeftOpen, PanelRightOpen, PanelRightClose, Keyboard, CheckCircle2, RotateCcw, ArrowRight, PackageCheck } from '@lucide/vue';
 import { categories, tools, getTool, defaultOptions } from './core/catalog';
 import type { ToolResult, ToolDefinition } from './core/types';
 import { useWorkspace } from './composables/useWorkspace';
 import WorkspaceBar from './components/WorkspaceBar.vue';
+import OpenToolsBar from './components/OpenToolsBar.vue';
 import HistoryPanel from './components/HistoryPanel.vue';
 import PhoneCountrySelect from './components/PhoneCountrySelect.vue';
 import SvgaPreview from './components/SvgaPreview.vue';
@@ -108,7 +109,7 @@ const visibleOptions = computed(() => {
     return true;
   });
 });
-const categoryName = computed(() => t(categories.find(item => item.id === currentTool.value.category)?.name || '工具'));
+
 const paletteTools = computed(() => {
   const query = paletteQuery.value.trim().toLowerCase();
   if (!query) return [...recent.value, ...localizedTools.value.filter(tool => !recent.value.some(item => item.id === tool.id))];
@@ -180,6 +181,11 @@ function applyTool(id: string, remember = true) {
   initialized = true;
   if (remember) rememberTool(tool.id);
   document.title = t(tool.name) + ' — EX Toolbox';
+}
+function closeOpenTool(id: string) {
+  const wasActive = currentId.value === id;
+  const target = workspace.closeTool(id);
+  if (target && wasActive) restoredTool(target);
 }
 function restoredTool(id: string) {
   applyTool(id);
@@ -455,7 +461,8 @@ onMounted(async () => {
   const prefCleanup = await guarded(() => onPreferencesChanged(value => { preferences.value = value; }));
   if (prefCleanup) cleanup.push(prefCleanup);
   if (!launcher) {
-    await workspace.initialize();
+    const initialId = location.hash.replace(/^#\/?(?:tools\/)?/, '') || preferences.value.lastTool;
+    await workspace.initialize(getTool(initialId)?.id || 'json');
     const exitCleanup = await guarded(() => registerAesExit(async quit => {
       const ok = await workspace.flushLatest();
       if (!ok && quit) {
@@ -514,9 +521,21 @@ onBeforeUnmount(() => {
     </aside>
 
     <main class="workspace">
-      <header class="topbar"><div class="breadcrumbs"><button class="icon-button sidebar-toggle" :aria-label="sidebarCollapsed ? t('展开导航') : t('收起导航')" @click="sidebarCollapsed = !sidebarCollapsed"><PanelLeftOpen v-if="sidebarCollapsed" :size="17" /><PanelLeftClose v-else :size="17" /></button><span>{{ t("工具箱") }}</span><ChevronRight :size="13" /><span>{{ categoryName }}</span><ChevronRight :size="13" /><strong>{{ currentTool.name }}</strong></div><div class="topbar-actions"><span class="offline-pill"><span class="status-dot"></span>Offline ready</span><button class="icon-button" :title="t('切换深浅主题')" :aria-label="t('切换深浅主题')" @click="persist({ theme: darkTheme ? 'light' : 'dark' })"><Sun v-if="darkTheme" :size="18" /><Moon v-else :size="18" /></button><button class="icon-button history-toggle" :class="{ toggled: historyOpen }" :title="t('历史记录')" :aria-label="t('历史记录')" :aria-expanded="historyOpen" @click="historyOpen = !historyOpen"><PanelRightClose v-if="historyOpen" :size="18" /><PanelRightOpen v-else :size="18" /></button></div></header>
-      <div class="workspace-content">
-        <section class="tool-heading"><div class="tool-heading-icon"><ToolIcon :id="currentId" :size="30" /></div><div class="tool-heading-copy"><div class="eyebrow">{{ categoryName }}<span>/</span>LOCAL UTILITY</div><h1>{{ currentTool.name }}</h1><p>{{ currentTool.description }}</p></div><button class="favorite-button" :class="{ starred: isFavorite }" :aria-label="isFavorite ? t('取消收藏') : t('收藏工具')" :aria-pressed="isFavorite" @click="toggleFavorite()"><Star :size="17" :fill="isFavorite ? 'currentColor' : 'none'" /><span>{{ isFavorite ? t("已收藏") : t("收藏工具") }}</span></button></section>
+      <header class="topbar compact-topbar">
+        <button class="icon-button sidebar-toggle" :aria-label="sidebarCollapsed ? t('展开导航') : t('收起导航')" @click="sidebarCollapsed = !sidebarCollapsed"><PanelLeftOpen v-if="sidebarCollapsed" :size="17" /><PanelLeftClose v-else :size="17" /></button>
+        <OpenToolsBar :workspace="workspace" @select-tool="navigate" @close-tool="closeOpenTool" @open-search="openPalette" />
+        <div class="topbar-actions">
+          <button class="icon-button" :title="t('切换深浅主题')" :aria-label="t('切换深浅主题')" @click="persist({ theme: darkTheme ? 'light' : 'dark' })"><Sun v-if="darkTheme" :size="17" /><Moon v-else :size="17" /></button>
+          <button class="icon-button history-toggle" :class="{ toggled: historyOpen }" :title="t('历史记录')" :aria-label="t('历史记录')" :aria-expanded="historyOpen" @click="historyOpen = !historyOpen"><PanelRightClose v-if="historyOpen" :size="17" /><PanelRightOpen v-else :size="17" /></button>
+        </div>
+      </header>
+      <div class="workspace-content compact-workspace-content">
+        <section class="tool-heading compact-tool-heading">
+          <ToolIcon :id="currentId" :size="18" />
+          <h1 :title="currentTool.description">{{ currentTool.name }}</h1>
+          <span class="compact-tool-description" :title="currentTool.description">{{ currentTool.description }}</span>
+          <button class="icon-button compact-favorite" :class="{ starred: isFavorite }" :title="isFavorite ? t('取消收藏') : t('收藏工具')" :aria-label="isFavorite ? t('取消收藏') : t('收藏工具')" :aria-pressed="isFavorite" @click="toggleFavorite()"><Star :size="16" :fill="isFavorite ? 'currentColor' : 'none'" /></button>
+        </section>
 
         <section class="tool-workbench" :class="{ 'phone-workbench': currentId === 'phone' }" :aria-label="currentTool.name">
           <WorkspaceBar :workspace="workspace" :exit-blocked="exitBlocked" @restore-tool="restoredTool" @exit-without-saving="guarded(exitWithoutSavingAesWorkspace)" />

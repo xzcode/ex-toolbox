@@ -752,5 +752,11 @@
   "EX Toolbox · 离线开发工具箱": "EX Toolbox · Offline developer toolbox",
   "副本": "Copy",
   "输入内容后，点击“{0}”": "Enter content, then click “{0}”",
-  "无效的语言设置": "Invalid language setting"
+  "无效的语言设置": "Invalid language setting",
+  "已打开的工具": "Open tools",
+  "打开其他工具": "Open another tool",
+  "向左滚动工具标签": "Scroll tool tabs left",
+  "向右滚动工具标签": "Scroll tool tabs right",
+  "关闭工具并保留工作台历史": "Close tool and keep its workspace history",
+  "关闭工具 {0}": "Close tool {0}"
 }

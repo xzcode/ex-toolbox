@@ -16,6 +16,10 @@ export function useWorkspace() {
   const saveStatus = ref<'idle'|'pending'|'saving'|'saved'|'error'>('idle'), saveError = ref('');
   const jobs = ref<string[]>([]), batchJobs=ref<string[]>([]), binaryJobs=ref<string[]>([]);
   const runners=new Map<string,Runner>(), binaryRunners=new Map<string,BinaryRunner>(), tokens=new Map<string,number>();
+  const openTools=computed(()=>{
+    const ids=new Set(state.value.tabs.map(t=>t.toolId));
+    return [...Object.keys(state.value.activeIds).filter(id=>ids.delete(id)),...ids];
+  });
   const tabs=computed(()=>state.value.tabs.filter(t=>t.toolId===toolId.value));
   const active=computed(()=>tabs.value.find(t=>t.id===state.value.activeIds[toolId.value])??tabs.value[0]!);
   const running=computed(()=>!!active.value&&jobs.value.includes(active.value.id));
@@ -33,11 +37,12 @@ export function useWorkspace() {
     }
     toolId.value=id;
   }
-  async function initialize() {
+  async function initialize(initialToolId='json') {
     try {
       const saved=await loadAesWorkspace();
       if(saved){ state.value=restoreUnifiedWorkspace(saved);restored.value=true; }
-      selectTool('json');
+      else state.value=newWorkspace(initialToolId);
+      selectTool(getTool(initialToolId)?.id??openTools.value[0]??'json');
       saveStatus.value=saved?'saved':'idle';
     } catch(e){blocked.value=true;saveError.value=e instanceof Error?e.message:String(e);saveStatus.value='error';}
     finally{ready.value=true;}
@@ -97,9 +102,25 @@ export function useWorkspace() {
     stop(id);runners.delete(id);binaryRunners.delete(id);tokens.delete(id);addHistory(t,'closed');
     const next=state.value.tabs.filter(x=>x.id!==id);
     const left=next.filter(x=>x.toolId===t.toolId);
-    if(!left.length){const replacement=newToolTab(t.toolId);next.push(replacement);state.value.activeIds[t.toolId]=replacement.id;}
+    if(!left.length){const replacement=newToolTab(t.toolId);next.splice(state.value.tabs.indexOf(t),0,replacement);state.value.activeIds[t.toolId]=replacement.id;}
     else if(state.value.activeIds[t.toolId]===id)state.value.activeIds[t.toolId]=left[Math.min(pos,left.length-1)]!.id;
     state.value.tabs=next;
+  }
+  // Closing a tool group is distinct from closing one of its working tabs.
+  // Preserve all its inputs/options/results as closed history, and keep at
+  // least one tool open so existing editor and keyboard invariants hold.
+  function closeTool(id:string):string|null{
+    const order=openTools.value,pos=order.indexOf(id);
+    if(pos<0||order.length<=1)return null;
+    const next=toolId.value===id?(order[pos+1]??order[pos-1]!):toolId.value;
+    if(toolId.value===id)selectTool(next);
+    for(const tab of state.value.tabs.filter(t=>t.toolId===id)){
+      stop(tab.id);runners.delete(tab.id);binaryRunners.delete(tab.id);tokens.delete(tab.id);
+      addHistory(tab,'closed');
+    }
+    state.value.tabs=state.value.tabs.filter(t=>t.toolId!==id);
+    delete state.value.activeIds[id];
+    return next;
   }
   function closeOthers(id:string,right=false){
     const current=tabs.value;const i=current.findIndex(t=>t.id===id);if(i<0)return;select(id);
@@ -171,10 +192,10 @@ export function useWorkspace() {
   function recordResult(t:ToolTab,result:ToolResult){if(!state.value.tabs.some(x=>x.id===t.id))return;t.result=result;t.stale=false;addHistory(t,'run');}
   async function erase(){
     paused=true;clearTimeout(timer);await queue.catch(()=>undefined);
-    try{const warning=await clearAesWorkspace();for(const t of state.value.tabs)stop(t.id);runners.clear();binaryRunners.clear();tokens.clear();const fresh=newWorkspace();if(toolId.value!=='json'){const t=newToolTab(toolId.value);fresh.tabs.push(t);fresh.activeIds[t.toolId]=t.id;}state.value=fresh;blocked.value=false;lastSaved=-1;saveStatus.value=warning?'error':'idle';saveError.value=warning??'';return true;}
+    try{const warning=await clearAesWorkspace();for(const t of state.value.tabs)stop(t.id);runners.clear();binaryRunners.clear();tokens.clear();const fresh=newWorkspace(toolId.value);state.value=fresh;blocked.value=false;lastSaved=-1;saveStatus.value=warning?'error':'idle';saveError.value=warning??'';return true;}
     catch(e){saveStatus.value='error';saveError.value=e instanceof Error?e.message:String(e);return false;}finally{await nextTick();paused=false;}
   }
   function dispose(){paused=true;clearTimeout(timer);for(const t of state.value.tabs)stop(t.id);runners.clear();binaryRunners.clear();}
-  return {state,toolId,tabs,active,running,batchRunning,binaryBusy,closed,templates,jobs,batchJobs,binaryJobs,ready,restored,blocked,saveStatus,saveError,
-    initialize,flush,flushLatest,selectTool,select,create,canCreate,rename,duplicate,stop,close,closeOthers,reopen,restoreHistory,removeHistory,clearHistory,reorder,moveSelection,applyTemplate,saveTemplate,removeTemplate,clearActive,runActive,runBatch,runBinary,recordResult,addHistory,erase,dispose,defaults:toolDefaults};
+  return {state,toolId,openTools,tabs,active,running,batchRunning,binaryBusy,closed,templates,jobs,batchJobs,binaryJobs,ready,restored,blocked,saveStatus,saveError,
+    initialize,flush,flushLatest,selectTool,select,create,canCreate,rename,duplicate,stop,close,closeTool,closeOthers,reopen,restoreHistory,removeHistory,clearHistory,reorder,moveSelection,applyTemplate,saveTemplate,removeTemplate,clearActive,runActive,runBatch,runBinary,recordResult,addHistory,erase,dispose,defaults:toolDefaults};
 }

@@ -13,6 +13,57 @@ describe('unified workspace',()=>{
    expect(tools).toHaveLength(33);
    for(const tool of tools){const a=newToolTab(tool.id),b=newToolTab(tool.id);a.input='secret';expect(a.id).not.toBe(b.id);expect(b.input).toBe('');expect(b.options).toEqual(defaultOptions(tool));}
  });
+ it('keeps opened tools in stable order and preserves each selected working tab',()=>{
+   const ws=useWorkspace();
+   try{
+     expect(newWorkspace('base64').tabs.map(t=>t.toolId)).toEqual(['base64']);
+     ws.active.value.input='JSON input';
+     ws.selectTool('base64');
+     ws.active.value.input='base64 first';
+     ws.create();
+     const selected=ws.active.value.id;
+     ws.active.value.input='base64 second';
+     ws.selectTool('aes');
+     ws.active.value.input='AES input';
+     ws.selectTool('base64');
+     expect(ws.active.value.id).toBe(selected);
+     expect(ws.active.value.input).toBe('base64 second');
+     expect(ws.openTools.value).toEqual(['json','base64','aes']);
+     ws.close(ws.tabs.value[0]!.id);
+     expect(ws.openTools.value).toEqual(['json','base64','aes']);
+     ws.state.value=restoreUnifiedWorkspace(JSON.stringify(snapshotWorkspace(ws.state.value)));
+     expect(ws.openTools.value).toEqual(['json','base64','aes']);
+     expect(ws.active.value.id).toBe(selected);
+     ws.selectTool('json');expect(ws.active.value.input).toBe('JSON input');
+     ws.selectTool('aes');expect(ws.active.value.input).toBe('AES input');
+   }finally{ws.dispose();}
+ });
+ it('closing a tool group archives every working tab, preserves neighbours and permits history restore',()=>{
+   const ws=useWorkspace();
+   try{
+     ws.selectTool('string-join');
+     ws.active.value.input='first';ws.active.value.options.separator='|';
+     ws.active.value.result={output:'first result'};
+     ws.create();ws.active.value.input='second';
+     ws.selectTool('base64');ws.active.value.input='base64 untouched';
+     expect(ws.closeTool('string-join')).toBe('base64');
+     expect(ws.openTools.value).toEqual(['json','base64']);
+     expect(ws.state.value.tabs.some(t=>t.toolId==='string-join')).toBe(false);
+     const archived=ws.state.value.history.filter(h=>h.tab.toolId==='string-join'&&h.type==='closed');
+     expect(archived.map(h=>h.tab.input).sort()).toEqual(['first','second']);
+     expect(archived.find(h=>h.tab.input==='first')?.tab.options.separator).toBe('|');
+     expect(archived.find(h=>h.tab.input==='first')?.tab.result?.output).toBe('first result');
+     expect(ws.active.value.input).toBe('base64 untouched');
+     expect(ws.closeTool('base64')).toBe('json');
+     expect(ws.closeTool('json')).toBeNull();
+     expect(ws.openTools.value).toEqual(['json']);
+     ws.state.value=restoreUnifiedWorkspace(JSON.stringify(snapshotWorkspace(ws.state.value)));
+     expect(ws.openTools.value).toEqual(['json']);
+     expect(ws.restoreHistory(archived.find(h=>h.tab.input==='first')!.id)).toBe('string-join');
+     expect(ws.active.value.input).toBe('first');
+     expect(ws.openTools.value).toEqual(['json','string-join']);
+   }finally{ws.dispose();}
+ });
  it('does not cap tab counts, templates or history and restores every record',()=>{
    const ws=useWorkspace();
    try {

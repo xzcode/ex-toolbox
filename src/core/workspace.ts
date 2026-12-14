@@ -22,9 +22,10 @@ export function newToolTab(toolId: string, name = tabName(toolId, 1), options = 
     options: { ...options }, result: null, error: '', stale: false, elapsed: 0, outputView: 'text',
     fileName: '', binarySourceName: '', batch: [], batchVisible: false };
 }
-export function newWorkspace(): Workspace {
-  const tab = newToolTab('json');
-  return { version: 2, mode: 'full', fields: oldInitial().fields, tabs: [tab], activeIds: { json: tab.id }, history: [], templates: [] };
+export function newWorkspace(initialToolId = 'json'): Workspace {
+  const toolId = getTool(initialToolId)?.id ?? 'json';
+  const tab = newToolTab(toolId);
+  return { version: 2, mode: 'full', fields: oldInitial().fields, tabs: [tab], activeIds: { [toolId]: tab.id }, history: [], templates: [] };
 }
 export function duplicateTab(tab: ToolTab): ToolTab {
   return { ...snapshotTab(tab), id: crypto.randomUUID(), name: (tab.name + ' 副本').slice(0,100) };
@@ -110,7 +111,18 @@ export function restoreUnifiedWorkspace(json: string): Workspace {
   if (new Set(base.tabs.map(t=>t.id)).size !== base.tabs.length) throw Error('工作台标签重复。');
   base.activeIds = {};
   const ids = record(obj.activeIds);
-  for (const t of base.tabs) if (!base.activeIds[t.toolId] || ids[t.toolId] === t.id) base.activeIds[t.toolId] = t.id;
+  // Preserve the saved tool-group order (activeIds insertion order).
+  // Legacy snapshots may omit active IDs; derive any missing groups from tabs.
+  const groups = new Map<string, ToolTab[]>();
+  for (const tab of base.tabs) {
+    const group = groups.get(tab.toolId) ?? [];
+    group.push(tab);
+    groups.set(tab.toolId, group);
+  }
+  for (const toolId of new Set([...Object.keys(ids), ...groups.keys()])) {
+    const group = groups.get(toolId);
+    if (group?.length) base.activeIds[toolId] = (group.find(tab => tab.id === ids[toolId]) ?? group[0]!).id;
+  }
   base.history = obj.history.map(value => { const h=record(value); if (!['closed','run'].includes(String(h.type))||typeof h.at!=='number'||!Number.isFinite(h.at)||h.at<0) throw Error('历史记录无效。');
     return { id:id(h.id), at:h.at, type:h.type as HistoryEntry['type'], tab:readTab(h.tab) }; }).sort((a,b)=>b.at-a.at);
   if (new Set(base.history.map(h=>h.id)).size!==base.history.length) throw Error('历史记录重复。');

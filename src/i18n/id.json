@@ -100,5 +100,11 @@
   "最近 · {0}": "Terbaru · {0}",
   "退出 EX Toolbox": "Keluar dari EX Toolbox",
   "EX Toolbox · 离线开发工具箱": "EX Toolbox · Alat pengembang luring",
-  "副本": "Salinan"
+  "副本": "Salinan",
+  "已打开的工具": "Alat yang terbuka",
+  "打开其他工具": "Buka alat lain",
+  "向左滚动工具标签": "Gulir tab alat ke kiri",
+  "向右滚动工具标签": "Gulir tab alat ke kanan",
+  "关闭工具并保留工作台历史": "Tutup alat dan simpan riwayat ruang kerja",
+  "关闭工具 {0}": "Tutup {0}"
 }
