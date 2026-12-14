@@ -47,5 +47,14 @@
       "source": "SVG wrapper of design/v2.0/rollout/v2.4/icons/ex-toolbox/native.png"
     }
   },
-  "notes": "The system tray and macOS menu bar reuse the pinned 32x32 application icon, without template rendering. Application identifiers are unchanged. Native shell appearance still requires platform verification."
+  "notes": "macOS uses a separate monochrome template status item. Windows and Linux trays use the unchanged pinned 32x32 application icon. Dock/Finder, native AppIcon and all locked brand exports are unchanged; installed status item appearance requires platform verification.",
+  "macos_status_item": {
+    "style": "Monochrome transparent cube mask, derived from the EX Toolbox brand cube",
+    "logical_height_pt": 18,
+    "raster_size_px": 36,
+    "template": true,
+    "source": "src-tauri/icons/macos-tray-template.svg",
+    "file": "src-tauri/icons/macos-tray-template.png",
+    "sha256": "b059427f217b7283ed273232c97ee0976019d87b563c291322d21e34ab7f38f6"
+  }
 }

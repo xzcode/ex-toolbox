@@ -420,12 +420,17 @@ pub fn run() {
 
             let locale = current_locale(&state, &preferences);
             let tray = TrayIconBuilder::with_id("my-tools")
-                // Use the same approved EX Brand asset on every platform.
-                // macOS template rendering would discard the product's colors.
-                .icon(tauri::image::Image::from_bytes(include_bytes!(
-                    "../icons/32x32.png"
-                ))?)
-                .icon_as_template(false)
+                // Menu-bar status items use a dedicated monochrome cube mask on
+                // macOS; AppKit tints templates for light/dark appearance.
+                // Windows and Linux retain the pinned full-color brand icon.
+                .icon(tauri::image::Image::from_bytes(
+                    if cfg!(target_os = "macos") {
+                        include_bytes!("../icons/macos-tray-template.png")
+                    } else {
+                        include_bytes!("../icons/32x32.png")
+                    },
+                )?)
+                .icon_as_template(cfg!(target_os = "macos"))
                 .tooltip(locale_catalog::text(&locale, "EX Toolbox · 离线开发工具箱"))
                 .menu(&tray_menu(handle, &preferences.recent, &locale)?)
                 .show_menu_on_left_click(false)

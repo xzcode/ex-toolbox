@@ -1,3 +1,7 @@
+# EX Toolbox · v0.9.4 菜单栏系统模板
+
+用户要求 macOS 菜单栏图标与同栏其他单色图标风格一致。之前 v0.9.2 取消旧代码符号模板后，彩色应用图标直接进入了状态栏。现在使用独立 SVG 派生 36x36 透明黑色立方体遮罩，tray-icon 0.25.1 在 macOS 将其按 18pt 显示，开启模板渲染让系统适配浅/深色外观。Windows/Linux 仍使用固定品牌 PNG。v0.9.3 Dock Assets.car、旧 ICNS、应用标识及所有锁定品牌资源不变。新增像素和平台选择回归测试，不把源代码校验冒充实际菜单栏截图。
+
 ## v0.9.3 第二轮构建后的原生渲染器修正
 
 Actions 49206684372 的最终 DMG 已成功只读挂载并复制、弹出，macOS 26.7.3 实际签名包验证通过：Info.plist 产品版本与标识、原 ICNS 哈希、新 AppIcon Assets.car 哈希及签名均通过。唯一失败发生在 Swift 编译阶段：NSBitmapImageRep 初始化缺少 isPlanar，导致后续插值枚举类型推断报错。补上 isPlanar: false，显式指定 NSImageInterpolation.high，提前执行原生 Swift 类型检查；保留 0.88 覆盖率门槛，并在失败时尽量保留两个尺寸的诊断 PNG。尚未实际完成系统渲染，不能认定 Dock 外框已消失。

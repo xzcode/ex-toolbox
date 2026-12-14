@@ -99,3 +99,31 @@ test('verification copies from read-only DMG, ejects before render, and cleans s
     }
   } finally { rmSync(fixture, { recursive: true, force: true }); }
 });
+
+test('macOS status glyph is a 2x monochrome transparent cube mask, not a colored app tile',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../assets/ex-brand/source.json',import.meta.url),'utf8'));
+  const status=manifest.macos_status_item;
+  const png=readFileSync(new URL('../'+status.file,import.meta.url));
+  assert.equal(createHash('sha256').update(png).digest('hex'),status.sha256);
+  assert.equal(status.logical_height_pt,18);
+  assert.equal(status.template,true);
+  const im=decodeRgbaPng(png);
+  assert.equal(im.width,36);
+  assert.equal(im.height,36);
+  let visible=0,opaque=0;
+  for(let i=0;i<im.pixels.length;i+=4){
+    const [r,g,b,a]=im.pixels.subarray(i,i+4);
+    if(a>0){visible++;assert.equal(r+g+b,0,'template must be black, not a colored tile');}
+    if(a===255)opaque++;
+  }
+  assert.ok(opaque>300&&visible<1000,'mask must be legible without a full-square background');
+  const alpha=(x,y)=>im.pixels[(y*36+x)*4+3];
+  for(let p=0;p<36;p++){
+    assert.equal(alpha(0,p),0);assert.equal(alpha(35,p),0);
+    assert.equal(alpha(p,0),0);assert.equal(alpha(p,35),0);
+  }
+  assert.equal(alpha(18,26),0,'cube center seam stays transparent');
+  assert.equal(alpha(9,24),255);
+  assert.equal(alpha(27,24),255);
+  assert.equal(alpha(18,10),255);
+});

@@ -1,3 +1,9 @@
+# EX Toolbox 0.9.4 · macOS 菜单栏单色图标
+
+- macOS 菜单栏使用独立的 18pt（36px Retina）透明立方体模板，交由 AppKit 根据系统浅色、深色外观着色，不再显示彩色应用底板。
+- 保留 Dock / Finder 原生彩色 AppIcon、ICNS 及 Windows / Linux 托盘资源，延续 v0.9.3 的原生 Dock 验收门槛。
+- 新增单色、透明边距、立方体间隙及图标哈希回归测试。菜单栏实机显示仍需安装验收。
+
 # EX Toolbox 0.9.3 · macOS Dock 图标适配
 
 - 新版 macOS 使用编译后的原生 AppIcon Assets.car；从原批准的紫色品牌图标生成不带第二层外壳的满幅图层。
