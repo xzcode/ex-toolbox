@@ -22,7 +22,7 @@ try FileManager.default.createDirectory(at: out, withIntermediateDirectories: tr
 
 func render(_ image: NSImage, side: Int) -> NSBitmapImageRep {
     guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side,
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, colorSpaceName: .deviceRGB,
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
         bytesPerRow: 0, bitsPerPixel: 0),
         let context = NSGraphicsContext(bitmapImageRep: bitmap) else { fail("Cannot allocate icon bitmap") }
     let rect = NSRect(x: 0, y: 0, width: side, height: side)
@@ -30,7 +30,7 @@ func render(_ image: NSImage, side: Int) -> NSBitmapImageRep {
     NSGraphicsContext.current = context
     NSColor.clear.setFill()
     rect.fill(using: .copy)
-    context.imageInterpolation = .high
+    context.imageInterpolation = NSImageInterpolation.high
     image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
     NSGraphicsContext.restoreGraphicsState()
     return bitmap
@@ -57,6 +57,7 @@ func coverage(_ bitmap: NSBitmapImageRep, row: Int) -> Double {
     return Double(cr - cl + 1) / Double(r - l + 1)
 }
 
+var rejectedSizes = [Int]()
 for side in [64, 512] {
     let bitmap = render(image, side: side)
     guard let png = bitmap.representation(using: .png, properties: [:]) else { fail("Cannot export resolved icon") }
@@ -65,7 +66,10 @@ for side in [64, 512] {
     print("EX Toolbox system-resolved \(side)px colored coverage: \(samples)")
     // Tolerate antialiasing and Apple's material rim, but not a second
     // approximately 20%-wide neutral enclosure.
-    guard samples[1] >= 0.88 else {
-        fail("EX Toolbox icon appears inset or unbranded at \(side)px; inspect the native render")
+    if samples[1] < 0.88 {
+        rejectedSizes.append(side)
     }
+}
+guard rejectedSizes.isEmpty else {
+    fail("EX Toolbox icon appears inset or unbranded at \(rejectedSizes)px; inspect the native renders")
 }

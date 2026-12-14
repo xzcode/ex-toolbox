@@ -1,3 +1,7 @@
+## v0.9.3 第二轮构建后的原生渲染器修正
+
+Actions 49206684372 的最终 DMG 已成功只读挂载并复制、弹出，macOS 26.7.3 实际签名包验证通过：Info.plist 产品版本与标识、原 ICNS 哈希、新 AppIcon Assets.car 哈希及签名均通过。唯一失败发生在 Swift 编译阶段：NSBitmapImageRep 初始化缺少 isPlanar，导致后续插值枚举类型推断报错。补上 isPlanar: false，显式指定 NSImageInterpolation.high，提前执行原生 Swift 类型检查；保留 0.88 覆盖率门槛，并在失败时尽量保留两个尺寸的诊断 PNG。尚未实际完成系统渲染，不能认定 Dock 外框已消失。
+
 ## v0.9.3 首轮构建后的验收修正
 
 Actions 49200412648：Windows、Linux 及 macOS DMG 生成通过；原生图标 actool 编译成功。macOS 验收失败是因为 Tauri 完成 DMG 后清理临时 .app，PlistBuddy 未找到 Info.plist，并非已检测出双层图标。改为只读挂载本次版本及架构对应的最终 DMG，用 ditto 复制签名应用、卸载磁盘后检查实际包内 Info.plist、原 ICNS 哈希、Assets.car 哈希、签名和 64/512px 系统图标。保留原严格渲染门槛。真实 macOS 渲染仍待新版 CI。
