@@ -1,6 +1,6 @@
 ## macOS native icon (v0.9.3)
 
-Use npm run desktop:build / desktop:ci (Xcode 26+ on macOS). The build derives a full-bleed Icon Composer layer from the SHA-256-pinned EX Brand artwork, compiles AppIcon.icon with actool and adds Assets.car to the macOS-only Tauri icon overlay. The legacy ICNS, Windows ICO, Linux PNG and menu-bar assets stay unchanged. The macos-26 build verifies Info.plist, asset catalog contents, code signature and AppKit/Launch Services 64px and 512px system-resolved icon renders. Rendered PNGs are attached to the build draft. This is native icon-service evidence, not a screenshot of the user's Dock. Do not publish before the native checks pass.
+Use npm run desktop:build / desktop:ci (Xcode 26+ on macOS). The build derives a full-bleed Icon Composer layer from the SHA-256-pinned EX Brand artwork, compiles AppIcon.icon with actool and adds Assets.car to the macOS-only Tauri icon overlay. The legacy ICNS, Windows ICO, Linux PNG and menu-bar assets stay unchanged. The macos-26 build mounts the exact final DMG read-only, copies out the signed app with ditto, ejects it, and verifies Info.plist, asset catalog and fallback hashes, code signature and AppKit/Launch Services 64px and 512px system-resolved icon renders. Rendered PNGs are attached to the build draft. This is native icon-service evidence, not a screenshot of the user's Dock. Do not publish before the native checks pass.
 
 # 构建与发布
 

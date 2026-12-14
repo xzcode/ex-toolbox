@@ -1,3 +1,7 @@
+## v0.9.3 首轮构建后的验收修正
+
+Actions 49200412648：Windows、Linux 及 macOS DMG 生成通过；原生图标 actool 编译成功。macOS 验收失败是因为 Tauri 完成 DMG 后清理临时 .app，PlistBuddy 未找到 Info.plist，并非已检测出双层图标。改为只读挂载本次版本及架构对应的最终 DMG，用 ditto 复制签名应用、卸载磁盘后检查实际包内 Info.plist、原 ICNS 哈希、Assets.car 哈希、签名和 64/512px 系统图标。保留原严格渲染门槛。真实 macOS 渲染仍待新版 CI。
+
 # EX Toolbox · v0.9.3 macOS Dock icon adaptation
 
 The reported grey outer tile is separate from the v0.9.2 tray fix. Build a macOS-only native Icon Composer asset catalog with a full-bleed layer derived from pinned V2.4 brand art and a single system mask. Preserve all existing image files, fallback ICNS and application identity. Native build verification checks the packaged Assets.car, Info.plist and system-resolved renders, with a colored-span gate for a second neutral tile. Real user-device Dock/Finder appearance remains pending until installation.

@@ -46,3 +46,56 @@ test('Icon Composer document applies only the system mask', () => {
     assert.deepEqual(readFileSync(join(doc, 'Assets', 'EXToolbox.png')), fullBleedMacLayer(checkedBrandImage()).png);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+import { cpSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
+import { dmgFilename, withDmgApp } from '../scripts/macos-dmg.mjs';
+
+test('DMG path uses the exact product version and architecture, never a stale .app', () => {
+  assert.equal(dmgFilename('EX Toolbox', '0.9.3', 'aarch64-apple-darwin'), 'EX Toolbox_0.9.3_aarch64.dmg');
+  assert.equal(dmgFilename('EX Toolbox', '0.9.3', '', 'x64'), 'EX Toolbox_0.9.3_x86_64.dmg');
+  assert.throws(() => dmgFilename('EX Toolbox', '0.9.3', 'riscv64-apple-darwin'));
+});
+
+test('verification copies from read-only DMG, ejects before render, and cleans scratch even on render failure', () => {
+  const fixture = mkdtempSync(join(tmpdir(), 'ex-toolbox-dmg-fixture-'));
+  try {
+    const dmg = join(fixture, 'EX Toolbox_0.9.3_aarch64.dmg');
+    writeFileSync(dmg, 'synthetic image used only for mocked command test');
+    for (const failRender of [false, true]) {
+      const calls = [];
+      let mount;
+      let installed;
+      const fakeRun = (command, args) => {
+        calls.push([command, args]);
+        if (command.endsWith('/hdiutil') && args[0] === 'attach') {
+          assert.ok(args.includes('-readonly'));
+          assert.equal(args.at(-1), dmg);
+          mount = args[args.indexOf('-mountpoint') + 1];
+          const contents = join(mount, 'EX Toolbox.app', 'Contents');
+          mkdirSync(contents, { recursive: true });
+          writeFileSync(join(contents, 'Info.plist'), 'test');
+        } else if (command.endsWith('/ditto')) {
+          installed = args[1];
+          cpSync(args[0], args[1], { recursive: true });
+        } else if (command.endsWith('/hdiutil') && args[0] === 'detach') {
+          assert.equal(args[1], mount);
+          for (const item of readdirSync(mount)) rmSync(join(mount, item), { recursive: true, force: true });
+          if (failRender) rmSync(mount, { recursive: true, force: true });
+        } else assert.fail('Unexpected command: ' + command);
+      };
+      const verify = app => {
+        assert.equal(app, installed);
+        assert.ok(existsSync(join(app, 'Contents', 'Info.plist')));
+        assert.equal(calls.at(-1)[1][0], 'detach');
+        if (failRender) throw Error('native render gate failed');
+        return 'verified';
+      };
+      const call = () => withDmgApp(dmg, 'EX Toolbox', fakeRun, verify);
+      if (failRender) assert.throws(call, /native render gate failed/);
+      else assert.equal(call(), 'verified');
+      assert.equal(calls.length, 3);
+      assert.equal(existsSync(mount), false);
+      assert.equal(existsSync(installed), false);
+    }
+  } finally { rmSync(fixture, { recursive: true, force: true }); }
+});
