@@ -1,0 +1,109 @@
+name: Publish approved EX Toolbox v0.9.3 candidate
+on:
+  push:
+    branches: [release-control/v0.9.3-49221434146]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-ex-toolbox-v0.9.3
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'xzcode/ex-toolbox'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Verify approved build and publish its exact assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY_RELEASE'
+          import hashlib, json, os, pathlib, re, subprocess, time
+          repo='xzcode/ex-toolbox'
+          sha='ed888720d85c4861ef2ab19ac4d5189ed99be209'
+          rid=49221434146
+          release_id=481159676
+          draft_tag='build-v0.9.3-49221434146-1'
+          version='0.9.3'
+          tag='v'+version
+          assert os.environ['GITHUB_REPOSITORY']==repo
+          assert os.environ['GITHUB_REF']=='refs/heads/release-control/v0.9.3-49221434146'
+          def gh(*args):
+              return subprocess.check_output(['gh',*args],text=True)
+          def api(path):
+              return json.loads(gh('api','repos/'+repo+'/'+path))
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+          deadline=time.monotonic()+55*60
+          while True:
+              run=api('actions/runs/'+str(rid))
+              assert run['name']=='Desktop builds' and run['head_sha']==sha and run['head_branch']=='master' and run['run_attempt']==1, 'Wrong build candidate'
+              print('Build status:',run['status'],run['conclusion'],flush=True)
+              if run['status']=='completed':
+                  assert run['conclusion']=='success','Build did not pass; no publication'
+                  break
+              assert time.monotonic()<deadline,'Build not ready before release job deadline; no publication'
+              time.sleep(30)
+          jobs=api('actions/runs/'+str(rid)+'/jobs?per_page=100')['jobs']
+          required=['prepare-release','quality','desktop (macos-26, aarch64-apple-darwin, dmg, macOS-Apple-Silicon)','desktop (windows-latest, x86_64-pc-windows-msvc, nsis, Windows-x64)','desktop (ubuntu-24.04, x86_64-unknown-linux-gnu, deb, Linux-x64)','finish-draft']
+          by_name={j['name']:j for j in jobs}
+          assert all(n in by_name and by_name[n]['conclusion']=='success' for n in required)
+          mac=by_name[required[2]]
+          step='Verify native macOS app icon and render Dock-scale evidence'
+          assert any(s['name']==step and s['conclusion']=='success' for s in mac['steps']),'Native icon gate not passed'
+          assert api('branches/master')['commit']['sha']==sha,'Master has changed; stop publication'
+          r=api('releases/'+str(release_id))
+          assert r['draft'] and r['tag_name']==draft_tag and r['target_commitish']==sha and r['name']=='EX Toolbox 0.9.3 · ready to install','Candidate draft identity changed or incomplete'
+          assets={a['name']:a for a in r['assets']}
+          installers=['EX.Toolbox_0.9.3_aarch64.dmg','EX.Toolbox_0.9.3_x64-setup.exe','EX.Toolbox_0.9.3_amd64.deb']
+          checks=['SHA256SUMS-aarch64-apple-darwin.txt','SHA256SUMS-x86_64-pc-windows-msvc.txt','SHA256SUMS-x86_64-unknown-linux-gnu.txt']
+          evidence=['macos-system-icon-64.png','macos-system-icon-512.png','macos-icon-verification.json']
+          expected=set(installers+checks+evidence+['dark-theme.png','launcher.png','workbench.png'])
+          assert set(assets)==expected, 'Missing or unexpected release assets: '+str(set(assets)^expected)
+          assert all(a['state']=='uploaded' and a['size']>0 and re.fullmatch(r'sha256:[0-9a-f]{64}',a.get('digest') or '') for a in assets.values())
+          def read_asset(name):
+              a=assets[name]
+              data=subprocess.check_output(['gh','api','repos/'+repo+'/releases/assets/'+str(a['id']),'-H','Accept: application/octet-stream'])
+              assert len(data)==a['size'] and digest(data)==a['digest'][7:], 'Asset digest mismatch: '+name
+              return data
+          verified=set()
+          for name,installer in zip(checks,installers):
+              contents=read_asset(name).decode()
+              listed=set()
+              for line in contents.splitlines():
+                  if not line.strip():continue
+                  m=re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?(.+)',line.strip())
+                  assert m,line
+                  filename=pathlib.PurePosixPath(m[2]).name
+                  if filename not in assets:filename=filename.replace(' ','.')
+                  assert filename==installer and assets[filename]['digest']=='sha256:'+m[1].lower(),filename
+                  listed.add(filename)
+              assert listed=={installer},'Incorrect platform checksum: '+name
+              verified.update(listed)
+          assert verified==set(installers)
+          proof=json.loads(read_asset(evidence[2]))
+          assert proof['version']==version and proof['bundleIdentifier']=='io.xzcode.mytools'
+          assert proof['dmg'].replace(' ','.')==installers[0] and proof['dmgSha256']==assets[installers[0]]['digest'][7:]
+          assert proof['signatureVerified'] is True and proof['nativeRenderGatePassed'] is True
+          assert proof['appIcon']=='AppIcon' and sorted(proof['renderSizes'])==[64,512]
+          assert int(proof['os'].split('.')[0])>=26
+          for name,side in zip(evidence[:2],[64,512]):
+              png=read_asset(name)
+              assert png[:8]==bytes.fromhex('89504e470d0a1a0a') and png[12:16]==b'IHDR'
+              assert int.from_bytes(png[16:20],'big')==side and int.from_bytes(png[20:24],'big')==side
+          print('Validated all three installers, native icon report, and both render PNGs.',flush=True)
+          releases=json.loads(gh('api','--paginate','--slurp','repos/'+repo+'/releases?per_page=100'))
+          assert all(x['id']==release_id or x['tag_name']!=tag for page in releases for x in page),'Release tag already used'
+          for ref in api('git/matching-refs/tags/'+tag):
+              if ref['ref']=='refs/tags/'+tag:
+                  assert ref['object']['type']=='commit' and ref['object']['sha']==sha,'Tag points elsewhere'
+          # Re-read before publication; preserve the existing preview-release convention.
+          current=api('releases/'+str(release_id))
+          assert current['draft'] and current['tag_name']==draft_tag and current['target_commitish']==sha
+          assert {(a['id'],a['name'],a['digest'],a['size']) for a in current['assets']}=={(a['id'],a['name'],a['digest'],a['size']) for a in assets.values()},'Release assets changed during validation'
+          assert api('branches/master')['commit']['sha']==sha,'Master changed during verification'
+          result=json.loads(gh('api','--method','PATCH','repos/'+repo+'/releases/'+str(release_id),'-f','tag_name='+tag,'-f','target_commitish='+sha,'-f','name=EX Toolbox v0.9.3','-F','draft=false','-F','prerelease=true','-f','make_latest=false'))
+          assert not result['draft'] and result['prerelease'] and result['tag_name']==tag and result['target_commitish']==sha
+          print('Published:',result['html_url'],flush=True)
+          PY_RELEASE
