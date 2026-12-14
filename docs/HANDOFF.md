@@ -1,3 +1,7 @@
+# EX Toolbox · v0.9.5 Intel Mac 安装包
+
+v0.9.5 尚为草稿，保留版本号并补齐原生 Intel 构建。CI 增加 macos-26-intel / x86_64-apple-darwin，Apple Silicon 保留原 runner；原生 Rust 测试明确目标架构，最终 DMG 验证增加 Mach-O 架构核对，两个 Mac 目标分别上传带架构后缀的图标 PNG、验证报告、SHA-256 与可选 updater 附件。旧版 macOS 最低系统配置与原有图标、功能、存档保持不变。新 Intel 安装包实际构建与旧系统实机兼容性以验收结果为准。
+
 # EX Toolbox · v0.9.5 跨工具标签导航
 
 保留 WorkspaceBar 的每工具多工作台标签。OpenToolsBar 直接从 Workspace.tabs / activeIds 派生打开的工具、顺序与运行状态，不新增存档字段。关闭工具组将该工具全部会话快照移入现有关闭历史，活动工具选择相邻组，至少保留一组；已有工具可直接切换。初次直接打开非 JSON 工具不再生成无关 JSON 标签。顶部 42px 紧凑工具栏和单行标题取代重复面包屑、大标题区；现有系统窗口边框不变（标题栏截图未成功收到）。新文案加入所有 12 种语言，旧历史和密钥保存机制保持不变。

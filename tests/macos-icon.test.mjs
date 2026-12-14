@@ -48,7 +48,7 @@ test('Icon Composer document applies only the system mask', () => {
 });
 
 import { cpSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
-import { dmgFilename, withDmgApp } from '../scripts/macos-dmg.mjs';
+import { dmgFilename, withDmgApp, macArchitecture, macIconEvidenceNames, installerAssetName, assertMachOArchitecture } from '../scripts/macos-dmg.mjs';
 
 test('DMG path uses the exact product version and architecture, never a stale .app', () => {
   assert.equal(dmgFilename('EX Toolbox', '0.9.3', 'aarch64-apple-darwin'), 'EX Toolbox_0.9.3_aarch64.dmg');
@@ -126,4 +126,44 @@ test('macOS status glyph is a 2x monochrome transparent cube mask, not a colored
   assert.equal(alpha(9,24),255);
   assert.equal(alpha(27,24),255);
   assert.equal(alpha(18,10),255);
+});
+
+test('Apple Silicon and Intel Mac use distinct native targets, DMGs and icon evidence', () => {
+  const arm = 'aarch64-apple-darwin', intel = 'x86_64-apple-darwin';
+  assert.deepEqual(macArchitecture(arm), { target: arm, cpu: 'aarch64', macho: 'arm64' });
+  assert.deepEqual(macArchitecture(intel), { target: intel, cpu: 'x86_64', macho: 'x86_64' });
+  assert.throws(() => macArchitecture('x86_64-unknown-linux-gnu'));
+  const names = [];
+  for (const target of [arm, intel]) {
+    const evidence = macIconEvidenceNames(target);
+    names.push(dmgFilename('EX Toolbox','0.9.5',target), evidence.report, evidence.render(64), evidence.render(512));
+  }
+  assert.equal(new Set(names).size, 8);
+  assert.ok(names.includes('EX Toolbox_0.9.5_x86_64.dmg'));
+  assert.ok(names.includes('macos-icon-verification-x86_64.json'));
+  assert.ok(names.includes('macos-system-icon-aarch64-64.png'));
+  assert.doesNotThrow(() => assertMachOArchitecture('arm64','arm64'));
+  assert.doesNotThrow(() => assertMachOArchitecture('x86_64','x86_64'));
+  assert.throws(() => assertMachOArchitecture('arm64','x86_64'), /Wrong packaged executable architecture/);
+  assert.throws(() => assertMachOArchitecture('x86_64 arm64','x86_64'), /Wrong packaged executable architecture/);
+});
+
+test('optional macOS updater archive and signature names remain paired and architecture-specific', () => {
+  const name = 'EX Toolbox.app.tar.gz';
+  for (const target of ['aarch64-apple-darwin','x86_64-apple-darwin']) {
+    const archive = installerAssetName(name,target);
+    assert.ok(archive.includes('_'+macArchitecture(target).cpu+'.app.tar.gz'));
+    assert.equal(installerAssetName(name+'.sig',target),archive+'.sig');
+    assert.equal(installerAssetName('EX Toolbox_0.9.5_x86_64.dmg',target),'EX Toolbox_0.9.5_x86_64.dmg');
+  }
+  assert.equal(installerAssetName('EX Toolbox_0.9.5_x64-setup.exe','x86_64-pc-windows-msvc'),'EX Toolbox_0.9.5_x64-setup.exe');
+});
+
+test('CI builds Intel Mac natively alongside the other three platforms', async () => {
+  const { parse } = await import('yaml');
+  const workflow = parse(readFileSync(new URL('../.github/workflows/desktop.yml',import.meta.url),'utf8'));
+  const targets = workflow.jobs.desktop.strategy.matrix.include;
+  assert.equal(targets.length,4);
+  assert.deepEqual(targets.find(t=>t.target==='x86_64-apple-darwin'), {os:'macos-26-intel',target:'x86_64-apple-darwin',bundle:'dmg',label:'macOS-Intel'});
+  assert.equal(targets.find(t=>t.target==='aarch64-apple-darwin').os,'macos-26');
 });

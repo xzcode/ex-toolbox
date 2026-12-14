@@ -8,7 +8,7 @@ func fail(_ message: String) -> Never {
 }
 
 let args = CommandLine.arguments
-guard args.count == 3 else { fail("Usage: render-macos-icon.swift <app> <evidence-directory>") }
+guard args.count == 4 else { fail("Usage: render-macos-icon.swift <app> <evidence-directory> <architecture>") }
 let url = URL(fileURLWithPath: args[1]).standardizedFileURL.resolvingSymlinksInPath()
 guard url.pathExtension == "app", let bundle = Bundle(url: url),
       bundle.bundleIdentifier == "io.xzcode.mytools", bundle.executableURL != nil else {
@@ -18,6 +18,8 @@ let status = LSRegisterURL(url as CFURL, true)
 guard status == noErr else { fail("Launch Services registration failed: \(status)") }
 let image = NSWorkspace.shared.icon(forFile: url.path)
 let out = URL(fileURLWithPath: args[2], isDirectory: true)
+let architecture = args[3]
+guard ["aarch64", "x86_64"].contains(architecture) else { fail("Unsupported architecture: " + architecture) }
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
 func render(_ image: NSImage, side: Int) -> NSBitmapImageRep {
@@ -61,7 +63,7 @@ var rejectedSizes = [Int]()
 for side in [64, 512] {
     let bitmap = render(image, side: side)
     guard let png = bitmap.representation(using: .png, properties: [:]) else { fail("Cannot export resolved icon") }
-    try png.write(to: out.appendingPathComponent("macos-system-icon-\(side).png"))
+    try png.write(to: out.appendingPathComponent("macos-system-icon-\(architecture)-\(side).png"))
     let samples = [0.40, 0.50, 0.60].map { coverage(bitmap, row: Int(Double(side) * $0)) }.sorted()
     print("EX Toolbox system-resolved \(side)px colored coverage: \(samples)")
     // Tolerate antialiasing and Apple's material rim, but not a second

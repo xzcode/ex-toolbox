@@ -1,6 +1,6 @@
 ## macOS native icon (v0.9.3)
 
-Use npm run desktop:build / desktop:ci (Xcode 26+ on macOS). The build derives a full-bleed Icon Composer layer from the SHA-256-pinned EX Brand artwork, compiles AppIcon.icon with actool and adds Assets.car to the macOS-only Tauri icon overlay. The legacy ICNS, Windows ICO, Linux PNG and menu-bar assets stay unchanged. The macos-26 build mounts the exact final DMG read-only, copies out the signed app with ditto, ejects it, and verifies Info.plist, asset catalog and fallback hashes, code signature and AppKit/Launch Services 64px and 512px system-resolved icon renders. Rendered PNGs are attached to the build draft. This is native icon-service evidence, not a screenshot of the user's Dock. Do not publish before the native checks pass.
+Use npm run desktop:build / desktop:ci (Xcode 26+ on macOS). The build derives a full-bleed Icon Composer layer from the SHA-256-pinned EX Brand artwork, compiles AppIcon.icon with actool and adds Assets.car to the macOS-only Tauri icon overlay. The legacy ICNS, Windows ICO, Linux PNG and menu-bar assets stay unchanged. Both macos-26 (Apple Silicon) and macos-26-intel (Intel) builds mount the exact final DMG read-only, copies out the signed app with ditto, ejects it, and verifies Info.plist, asset catalog and fallback hashes, code signature and AppKit/Launch Services 64px and 512px system-resolved icon renders. Rendered PNGs and verification JSON use architecture-qualified names in the same draft. The packaged Mach-O executable must match the target CPU; the legacy ICNS and signed native icon checks are required for both Mac builds. This is native icon-service evidence, not a screenshot of the user's Dock. Do not publish before the native checks pass.
 
 # 构建与发布
 
@@ -13,7 +13,9 @@ Use npm run desktop:build / desktop:ci (Xcode 26+ on macOS). The build derives a
 3. 收集 `.dmg`、NSIS `.exe`、`.deb`，输出每个平台的 SHA-256 校验文件，上传到该次构建对应的草稿 Release。
 4. 将界面验收生成的工作台、快捷启动窗口截图保存到同一草稿，便于查看安装包对应的界面。
 
-默认三个目标：`aarch64-apple-darwin`、`x86_64-pc-windows-msvc`、`x86_64-unknown-linux-gnu`。Intel Mac 可在 macOS runner 增加 `x86_64-apple-darwin`；本版默认先覆盖 Apple Silicon。
+默认四个目标：`aarch64-apple-darwin`（Apple Silicon）、`x86_64-apple-darwin`（Intel）、`x86_64-pc-windows-msvc`、`x86_64-unknown-linux-gnu`。两个 Mac 目标分别在对应架构的 macOS 26 runner 上执行原生测试和 DMG 构建，不依赖 Rosetta。
+
+两个 macOS 包分别命名为 `EX.Toolbox_<version>_aarch64.dmg` 和 `EX.Toolbox_<version>_x86_64.dmg`（GitHub 将附件名空格规范化为点）。各自附带目标三元组 SHA256SUMS、`macos-icon-verification-<cpu>.json` 与 `macos-system-icon-<cpu>-{64,512}.png`，不会相互覆盖。可选 macOS updater 的 `.app.tar.gz` 与对应 `.sig` 也带架构后缀。保持原 macOS 12.0 最低系统配置和 ICNS 回退；旧版系统的真实安装兼容性仍需对应机器验收。
 
 Linux 安装包使用 Ubuntu 24.04 runner 构建。这里的 `.deb` 格式不代表已兼容所有 Debian/Ubuntu 版本；其他系统需核对 WebKitGTK、GTK、glibc 等依赖，或在对应环境重新构建。当前不把跨发行版安装列为已完成验收。
 

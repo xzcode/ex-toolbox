@@ -4,10 +4,41 @@ import { mkdtempSync, mkdirSync, rmSync, rmdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+export function macArchitecture(target = '', arch = process.arch) {
+  const triple = target || ({ arm64: 'aarch64-apple-darwin', x64: 'x86_64-apple-darwin' })[arch];
+  if (triple !== 'aarch64-apple-darwin' && triple !== 'x86_64-apple-darwin') {
+    throw new Error('Unsupported macOS target: ' + triple);
+  }
+  return triple.startsWith('aarch64')
+    ? { target: triple, cpu: 'aarch64', macho: 'arm64' }
+    : { target: triple, cpu: 'x86_64', macho: 'x86_64' };
+}
+
 export function dmgFilename(productName, version, target, arch = process.arch) {
-  const cpu = target ? target.split('-')[0] : ({ arm64: 'aarch64', x64: 'x86_64' })[arch];
-  if (!['aarch64', 'x86_64'].includes(cpu)) throw new Error('Unsupported macOS architecture: ' + cpu);
-  return productName + '_' + version + '_' + cpu + '.dmg';
+  return productName + '_' + version + '_' + macArchitecture(target, arch).cpu + '.dmg';
+}
+
+export function macIconEvidenceNames(target, arch = process.arch) {
+  const { cpu } = macArchitecture(target, arch);
+  return {
+    render: side => 'macos-system-icon-' + cpu + '-' + side + '.png',
+    report: 'macos-icon-verification-' + cpu + '.json',
+  };
+}
+
+// Optional Tauri updater archives can share a product-only filename across
+// the two Mac architectures. Keep archive and signature names paired.
+export function installerAssetName(name, target) {
+  if (!target.endsWith('-apple-darwin')) return name;
+  const { cpu } = macArchitecture(target);
+  return name.replace(/\.app\.tar\.gz(\.sig)?$/, '_' + cpu + '.app.tar.gz$1');
+}
+
+export function assertMachOArchitecture(output, expected) {
+  const actual = output.trim().split(/\s+/);
+  if (actual.length !== 1 || actual[0] !== expected) {
+    throw new Error('Wrong packaged executable architecture: expected ' + expected + ', got ' + output);
+  }
 }
 
 export function withDmgApp(dmg, productName, run, verify) {

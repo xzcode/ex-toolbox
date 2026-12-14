@@ -85,6 +85,10 @@ jobs:
             target: aarch64-apple-darwin
             bundle: dmg
             label: macOS-Apple-Silicon
+          - os: macos-26-intel
+            target: x86_64-apple-darwin
+            bundle: dmg
+            label: macOS-Intel
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             bundle: nsis
@@ -105,7 +109,15 @@ jobs:
           cache: npm
       - name: Type-check macOS system icon renderer before packaging
         if: runner.os == 'macOS'
-        run: xcrun swiftc -typecheck scripts/render-macos-icon.swift
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+        run: |
+          case "$BUILD_TARGET" in
+            aarch64-apple-darwin) test "$(uname -m)" = arm64 ;;
+            x86_64-apple-darwin) test "$(uname -m)" = x86_64 ;;
+            *) exit 1 ;;
+          esac
+          xcrun swiftc -typecheck scripts/render-macos-icon.swift
       - name: Linux native dependencies
         if: runner.os == 'Linux'
         run: |
@@ -137,7 +149,7 @@ jobs:
           "OPENSSL_SRC_PERL=$perl" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "Using native Perl: $perl"
       - name: Native tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --target ${{ matrix.target }}
       - name: Build application and installer
         env:
           BUILD_TARGET: ${{ matrix.target }}
@@ -164,7 +176,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: macos-icon-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          name: macos-icon-diagnostic-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/macos-system-icon-*.png
           if-no-files-found: ignore
           retention-days: 3

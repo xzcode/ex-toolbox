@@ -67,7 +67,8 @@ See the [cryptography guide](docs/CRYPTO_TOOLS.md) for details.
 
 | Platform | Package |
 | --- | --- |
-| macOS Apple Silicon | `.dmg` (ARM64) |
+| macOS Apple Silicon | `_aarch64.dmg` (ARM64) |
+| macOS Intel | `_x86_64.dmg` (64-bit Intel) |
 | Windows x64 | NSIS `.exe` installer |
 | Linux x64 | `.deb` built on Ubuntu 24.04 |
 

@@ -3,7 +3,7 @@ import { readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { generatedRoot } from './prepare-macos-icon.mjs';
-import { dmgFilename, withDmgApp } from './macos-dmg.mjs';
+import { dmgFilename, withDmgApp, macArchitecture, macIconEvidenceNames, assertMachOArchitecture } from './macos-dmg.mjs';
 
 function run(command, args, capture = false) {
   const result = spawnSync(command, args, {
@@ -20,6 +20,8 @@ const os = run('sw_vers', ['-productVersion'], true);
 if (Number(os.split('.')[0]) < 26) throw new Error('Native icon verification requires macOS 26 or newer: ' + os);
 const config = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
 const target = process.env.BUILD_TARGET || '';
+const architecture = macArchitecture(target);
+const evidenceNames = macIconEvidenceNames(target);
 const bundleRoot = resolve('src-tauri', 'target', target, 'release', 'bundle');
 const dmg = join(bundleRoot, 'dmg', dmgFilename(config.productName, config.version, target));
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -34,6 +36,12 @@ withDmgApp(dmg, config.productName, run, app => {
   const key = name => run('/usr/libexec/PlistBuddy', ['-c', 'Print :' + name, plist], true);
   if (key('CFBundleIdentifier') !== config.identifier) throw new Error('Unexpected application identifier');
   if (key('CFBundleShortVersionString') !== config.version) throw new Error('Unexpected packaged application version');
+  const executable = key('CFBundleExecutable');
+  if (basename(executable) !== executable) throw new Error('Unexpected executable reference');
+  const binary = join(contents, 'MacOS', executable);
+  const actualArchitecture = run('/usr/bin/lipo', ['-archs', binary], true);
+  assertMachOArchitecture(actualArchitecture, architecture.macho);
+  console.log('Verified packaged Mach-O architecture: ' + actualArchitecture);
   if (key('CFBundleIconName') !== 'AppIcon') throw new Error('Native AppIcon reference missing in Info.plist');
   const legacy = key('CFBundleIconFile');
   if (basename(legacy) !== legacy) throw new Error('Unexpected legacy icon reference');
@@ -51,14 +59,14 @@ withDmgApp(dmg, config.productName, run, app => {
     throw new Error('Missing native AppIcon');
   }
   console.log('Verified signed DMG application, pinned legacy icon and native AppIcon on macOS ' + os);
-  run('xcrun', ['swift', 'scripts/render-macos-icon.swift', app, evidence]);
+  run('xcrun', ['swift', 'scripts/render-macos-icon.swift', app, evidence, architecture.cpu]);
   for (const side of [64, 512]) {
-    if (statSync(join(evidence, 'macos-system-icon-' + side + '.png')).size === 0) {
+    if (statSync(join(evidence, evidenceNames.render(side))).size === 0) {
       throw new Error('Missing native render evidence at ' + side + 'px');
     }
   }
-  writeFileSync(join(evidence, 'macos-icon-verification.json'), JSON.stringify({
-    os, bundleIdentifier: config.identifier, version: config.version,
+  writeFileSync(join(evidence, evidenceNames.report), JSON.stringify({
+    os, target: architecture.target, architecture: architecture.macho, bundleIdentifier: config.identifier, version: config.version,
     dmg: basename(dmg), dmgSha256: dmgHash, catalogSha256: hash(catalog),
     legacyIconSha256: hash(legacyPath), appIcon: 'AppIcon', renderSizes: [64, 512],
     signatureVerified: true, nativeRenderGatePassed: true

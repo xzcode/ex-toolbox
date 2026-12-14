@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { createHash } from 'node:crypto';
+import { installerAssetName } from './macos-dmg.mjs';
 
 const target = process.env.BUILD_TARGET || '';
 const root = join('src-tauri', 'target', target, 'release', 'bundle');
@@ -17,7 +18,7 @@ if (!matches.length) throw new Error('Build produced no supported installer file
 mkdirSync('artifacts', { recursive: true });
 const checksums = [];
 for (const path of matches) {
-  const name = basename(path);
+  const name = installerAssetName(basename(path), target);
   copyFileSync(path, join('artifacts', name));
   checksums.push(`${createHash('sha256').update(readFileSync(path)).digest('hex')}  ${name}`);
 }

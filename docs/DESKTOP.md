@@ -80,17 +80,17 @@ Linux 下系统托盘可见性、全局快捷键支持受桌面环境影响。Wa
 在对应操作系统执行：
 
 ```bash
-# macOS Apple Silicon
-npm run desktop:build -- --target aarch64-apple-darwin --bundles app,dmg
+# macOS Apple Silicon（Xcode 26+，对应 Rust target）
+BUILD_TARGET=aarch64-apple-darwin BUILD_BUNDLE=dmg npm run desktop:build
 
-# macOS Intel（需安装对应 Rust target）
-npm run desktop:build -- --target x86_64-apple-darwin --bundles app,dmg
+# macOS Intel（Xcode 26+，对应 Rust target）
+BUILD_TARGET=x86_64-apple-darwin BUILD_BUNDLE=dmg npm run desktop:build
 
-# Windows x64
-npm run desktop:build -- --target x86_64-pc-windows-msvc --bundles nsis
+# Windows x64（PowerShell）
+$env:BUILD_TARGET="x86_64-pc-windows-msvc"; $env:BUILD_BUNDLE="nsis"; npm run desktop:build
 
 # Linux x64
-npm run desktop:build -- --bundles deb,appimage
+BUILD_TARGET=x86_64-unknown-linux-gnu BUILD_BUNDLE=deb npm run desktop:build
 ```
 
 构建产物在 `src-tauri/target/<target>/release/bundle/`，未指定 target 时位于 `src-tauri/target/release/bundle/`。仓库 CI 将安装包、平台 SHA-256 校验文件与界面截图上传到草稿 Release assets。登录可管理仓库的 GitHub 账号后，在 [Releases](https://github.com/xzcode/ex-toolbox/releases) 下载，Actions 页面用于查看状态和日志。

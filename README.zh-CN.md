@@ -69,7 +69,8 @@ OpenSSH 当前支持 RSA/Ed25519；JKS 当前支持 ASCII 别名与口令。证�
 
 | 平台 | 安装包 |
 | --- | --- |
-| macOS Apple Silicon | ARM64 `.dmg` |
+| macOS Apple Silicon | ARM64 `_aarch64.dmg` |
+| macOS Intel | x86_64 `_x86_64.dmg` |
 | Windows x64 | NSIS `.exe` |
 | Linux x64 | Ubuntu 24.04 构建的 `.deb` |
 
