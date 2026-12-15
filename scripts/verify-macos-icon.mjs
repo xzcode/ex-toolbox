@@ -3,7 +3,7 @@ import { readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { generatedRoot } from './prepare-macos-icon.mjs';
-import { dmgFilename, withDmgApp, macArchitecture, macIconEvidenceNames, assertMachOArchitecture } from './macos-dmg.mjs';
+import { dmgFilename, withDmgApp, macArchitecture, macIconEvidenceNames, assertMachOArchitecture, installerAssetName } from './macos-dmg.mjs';
 
 function run(command, args, capture = false) {
   const result = spawnSync(command, args, {
@@ -67,7 +67,8 @@ withDmgApp(dmg, config.productName, run, app => {
   }
   writeFileSync(join(evidence, evidenceNames.report), JSON.stringify({
     os, target: architecture.target, architecture: architecture.macho, bundleIdentifier: config.identifier, version: config.version,
-    dmg: basename(dmg), dmgSha256: dmgHash, catalogSha256: hash(catalog),
+    dmg: installerAssetName(basename(dmg), architecture.target), nativeDmg: basename(dmg),
+    dmgSha256: dmgHash, catalogSha256: hash(catalog),
     legacyIconSha256: hash(legacyPath), appIcon: 'AppIcon', renderSizes: [64, 512],
     signatureVerified: true, nativeRenderGatePassed: true
   }, null, 2) + '\n');

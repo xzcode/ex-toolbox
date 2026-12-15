@@ -15,7 +15,10 @@ export function macArchitecture(target = '', arch = process.arch) {
 }
 
 export function dmgFilename(productName, version, target, arch = process.arch) {
-  return productName + '_' + version + '_' + macArchitecture(target, arch).cpu + '.dmg';
+  // Tauri uses x64 for the Intel DMG basename, but x86_64 for the
+  // Rust target. Do not infer the bundler's filename from the target triple.
+  const { cpu } = macArchitecture(target, arch);
+  return productName + '_' + version + '_' + (cpu === 'x86_64' ? 'x64' : cpu) + '.dmg';
 }
 
 export function macIconEvidenceNames(target, arch = process.arch) {
@@ -31,6 +34,9 @@ export function macIconEvidenceNames(target, arch = process.arch) {
 export function installerAssetName(name, target) {
   if (!target.endsWith('-apple-darwin')) return name;
   const { cpu } = macArchitecture(target);
+  // Keep the published Intel asset name explicit and consistent with the
+  // architecture-qualified report. Renaming never changes the DMG bytes.
+  if (cpu === 'x86_64') name = name.replace(/_x64\.dmg(\.sig)?$/, '_x86_64.dmg$1');
   return name.replace(/\.app\.tar\.gz(\.sig)?$/, '_' + cpu + '.app.tar.gz$1');
 }
 

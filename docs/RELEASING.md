@@ -15,7 +15,7 @@ Use npm run desktop:build / desktop:ci (Xcode 26+ on macOS). The build derives a
 
 默认四个目标：`aarch64-apple-darwin`（Apple Silicon）、`x86_64-apple-darwin`（Intel）、`x86_64-pc-windows-msvc`、`x86_64-unknown-linux-gnu`。两个 Mac 目标分别在对应架构的 macOS 26 runner 上执行原生测试和 DMG 构建，不依赖 Rosetta。
 
-两个 macOS 包分别命名为 `EX.Toolbox_<version>_aarch64.dmg` 和 `EX.Toolbox_<version>_x86_64.dmg`（GitHub 将附件名空格规范化为点）。各自附带目标三元组 SHA256SUMS、`macos-icon-verification-<cpu>.json` 与 `macos-system-icon-<cpu>-{64,512}.png`，不会相互覆盖。可选 macOS updater 的 `.app.tar.gz` 与对应 `.sig` 也带架构后缀。保持原 macOS 12.0 最低系统配置和 ICNS 回退；旧版系统的真实安装兼容性仍需对应机器验收。
+Tauri 的 Intel 原始打包后缀为 _x64.dmg，验收时读取该原始文件，收集附件时规范化为 _x86_64.dmg，不修改包内容。验证报告记录原始文件名和发布文件名。两个 macOS 包分别命名为 `EX.Toolbox_<version>_aarch64.dmg` 和 `EX.Toolbox_<version>_x86_64.dmg`（GitHub 将附件名空格规范化为点）。各自附带目标三元组 SHA256SUMS、`macos-icon-verification-<cpu>.json` 与 `macos-system-icon-<cpu>-{64,512}.png`，不会相互覆盖。可选 macOS updater 的 `.app.tar.gz` 与对应 `.sig` 也带架构后缀。保持原 macOS 12.0 最低系统配置和 ICNS 回退；旧版系统的真实安装兼容性仍需对应机器验收。
 
 Linux 安装包使用 Ubuntu 24.04 runner 构建。这里的 `.deb` 格式不代表已兼容所有 Debian/Ubuntu 版本；其他系统需核对 WebKitGTK、GTK、glibc 等依赖，或在对应环境重新构建。当前不把跨发行版安装列为已完成验收。
 

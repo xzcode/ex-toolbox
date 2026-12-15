@@ -1,3 +1,7 @@
+## v0.9.5 Intel DMG 首轮构建后的文件名修正
+
+Actions 49337553854：Intel 原生 Rust 测试、编译及 Tauri DMG 打包成功；Tauri 实际输出 EX Toolbox_0.9.5_x64.dmg，而旧验收脚本误用 Rust target 的 x86_64 后缀查找文件，导致 ENOENT，未进入最终 Intel DMG 的签名、Mach-O 和图标渲染检查。现在使用实际 Tauri 名称定位 DMG，在附件收集阶段规范化为 EX Toolbox_0.9.5_x86_64.dmg；报告同时记录 nativeDmg、规范发布文件名和相同字节的 SHA-256。新增实际收集脚本的合成文件回归测试。ARM64、Windows、Linux 首轮均已成功；Intel 最终验收仍需新 CI，不以合成测试代替实机。
+
 # EX Toolbox · v0.9.5 Intel Mac 安装包
 
 v0.9.5 尚为草稿，保留版本号并补齐原生 Intel 构建。CI 增加 macos-26-intel / x86_64-apple-darwin，Apple Silicon 保留原 runner；原生 Rust 测试明确目标架构，最终 DMG 验证增加 Mach-O 架构核对，两个 Mac 目标分别上传带架构后缀的图标 PNG、验证报告、SHA-256 与可选 updater 附件。旧版 macOS 最低系统配置与原有图标、功能、存档保持不变。新 Intel 安装包实际构建与旧系统实机兼容性以验收结果为准。

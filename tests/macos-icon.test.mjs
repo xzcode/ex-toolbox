@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { decodeRgbaPng, opaqueBounds, fullBleedMacLayer } from '../scripts/mac-icon-layer.mjs';
 import { checkedBrandImage, prepareIconDocument } from '../scripts/prepare-macos-icon.mjs';
 
@@ -52,7 +54,7 @@ import { dmgFilename, withDmgApp, macArchitecture, macIconEvidenceNames, install
 
 test('DMG path uses the exact product version and architecture, never a stale .app', () => {
   assert.equal(dmgFilename('EX Toolbox', '0.9.3', 'aarch64-apple-darwin'), 'EX Toolbox_0.9.3_aarch64.dmg');
-  assert.equal(dmgFilename('EX Toolbox', '0.9.3', '', 'x64'), 'EX Toolbox_0.9.3_x86_64.dmg');
+  assert.equal(dmgFilename('EX Toolbox', '0.9.3', '', 'x64'), 'EX Toolbox_0.9.3_x64.dmg');
   assert.throws(() => dmgFilename('EX Toolbox', '0.9.3', 'riscv64-apple-darwin'));
 });
 
@@ -139,7 +141,10 @@ test('Apple Silicon and Intel Mac use distinct native targets, DMGs and icon evi
     names.push(dmgFilename('EX Toolbox','0.9.5',target), evidence.report, evidence.render(64), evidence.render(512));
   }
   assert.equal(new Set(names).size, 8);
-  assert.ok(names.includes('EX Toolbox_0.9.5_x86_64.dmg'));
+  assert.ok(names.includes('EX Toolbox_0.9.5_x64.dmg'));
+  assert.equal(installerAssetName(dmgFilename('EX Toolbox','0.9.5',intel),intel),'EX Toolbox_0.9.5_x86_64.dmg');
+  assert.equal(installerAssetName('EX Toolbox_0.9.5_x64.dmg.sig',intel),'EX Toolbox_0.9.5_x86_64.dmg.sig');
+  assert.equal(installerAssetName(dmgFilename('EX Toolbox','0.9.5',arm),arm),'EX Toolbox_0.9.5_aarch64.dmg');
   assert.ok(names.includes('macos-icon-verification-x86_64.json'));
   assert.ok(names.includes('macos-system-icon-aarch64-64.png'));
   assert.doesNotThrow(() => assertMachOArchitecture('arm64','arm64'));
@@ -166,4 +171,28 @@ test('CI builds Intel Mac natively alongside the other three platforms', async (
   assert.equal(targets.length,4);
   assert.deepEqual(targets.find(t=>t.target==='x86_64-apple-darwin'), {os:'macos-26-intel',target:'x86_64-apple-darwin',bundle:'dmg',label:'macOS-Intel'});
   assert.equal(targets.find(t=>t.target==='aarch64-apple-darwin').os,'macos-26');
+});
+
+test('collector finds real Tauri Intel DMG name and emits the canonical asset and exact SHA-256', () => {
+  // A synthetic byte fixture tests naming and collection, not macOS runtime.
+  const fixture = mkdtempSync(join(tmpdir(), 'ex-toolbox-intel-collect-'));
+  try {
+    const target = 'x86_64-apple-darwin';
+    const dir = join(fixture, 'src-tauri', 'target', target, 'release', 'bundle', 'dmg');
+    mkdirSync(dir, {recursive:true});
+    const nativeName = dmgFilename('EX Toolbox','0.9.5',target);
+    assert.equal(nativeName,'EX Toolbox_0.9.5_x64.dmg');
+    const bytes = Buffer.from('synthetic Intel DMG bytes');
+    writeFileSync(join(dir, nativeName),bytes);
+    execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/collect-artifacts.mjs',import.meta.url))],{
+      cwd:fixture, env:{...process.env, BUILD_TARGET:target}, stdio:'pipe'
+    });
+    const artifacts = join(fixture,'artifacts');
+    const publishedName = 'EX Toolbox_0.9.5_x86_64.dmg';
+    assert.deepEqual(readFileSync(join(artifacts,publishedName)),bytes);
+    assert.equal(existsSync(join(artifacts,nativeName)),false);
+    const checksum = createHash('sha256').update(bytes).digest('hex')+'  '+publishedName+'\n';
+    assert.equal(readFileSync(join(artifacts,'SHA256SUMS-'+target+'.txt'),'utf8'),checksum);
+    assert.equal(installerAssetName(nativeName,target),publishedName);
+  } finally { rmSync(fixture,{recursive:true,force:true}); }
 });
