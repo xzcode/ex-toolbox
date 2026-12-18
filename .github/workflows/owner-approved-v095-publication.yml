@@ -1,0 +1,85 @@
+name: Publish verified EX Toolbox v0.9.5
+on:
+  push:
+    branches: [release-control/v0.9.5-49269041071]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-ex-toolbox-v0.9.5
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'xzcode/ex-toolbox'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify complete three-platform candidate and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY_RELEASE'
+          import hashlib, json, os, pathlib, re, subprocess
+          repo='xzcode/ex-toolbox'
+          sha='7d6d03723e3b1248c01a2ccc258b19f11d3d6110'
+          rid=49269041071
+          release_id=481486774
+          draft_tag='build-v0.9.5-49269041071-1'
+          tag='v0.9.5'
+          assert os.environ['GITHUB_REPOSITORY']==repo
+          assert os.environ['GITHUB_REF']=='refs/heads/release-control/v0.9.5-49269041071'
+          def gh(*args):
+              return subprocess.check_output(['gh',*args],text=True)
+          def api(path):
+              return json.loads(gh('api','repos/'+repo+'/'+path))
+          run=api('actions/runs/'+str(rid))
+          assert run['name']=='Desktop builds' and run['head_sha']==sha and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success'
+          jobs=api('actions/runs/'+str(rid)+'/jobs?per_page=100')['jobs']
+          required=['prepare-release','quality','desktop (macos-26, aarch64-apple-darwin, dmg, macOS-Apple-Silicon)','desktop (windows-latest, x86_64-pc-windows-msvc, nsis, Windows-x64)','desktop (ubuntu-24.04, x86_64-unknown-linux-gnu, deb, Linux-x64)','finish-draft']
+          by_name={j['name']:j for j in jobs}
+          assert all(n in by_name and by_name[n]['conclusion']=='success' for n in required)
+          assert any(s['name']=='Verify native macOS app icon and render Dock-scale evidence' and s['conclusion']=='success' for s in by_name[required[2]]['steps'])
+          r=api('releases/'+str(release_id))
+          assert r['draft'] and r['tag_name']==draft_tag and r['target_commitish']==sha and r['name']=='EX Toolbox 0.9.5 · ready to install'
+          assets={a['name']:a for a in r['assets']}
+          installers=['EX.Toolbox_0.9.5_aarch64.dmg','EX.Toolbox_0.9.5_x64-setup.exe','EX.Toolbox_0.9.5_amd64.deb']
+          checks=['SHA256SUMS-aarch64-apple-darwin.txt','SHA256SUMS-x86_64-pc-windows-msvc.txt','SHA256SUMS-x86_64-unknown-linux-gnu.txt']
+          evidence=['macos-system-icon-64.png','macos-system-icon-512.png','macos-icon-verification.json']
+          assert set(assets)==set(installers+checks+evidence+['dark-theme.png','launcher.png','workbench.png'])
+          assert all(a['state']=='uploaded' and a['size']>0 and re.fullmatch(r'sha256:[0-9a-f]{64}',a.get('digest') or '') for a in assets.values())
+          def read_asset(name):
+              a=assets[name]
+              data=subprocess.check_output(['gh','api','repos/'+repo+'/releases/assets/'+str(a['id']),'-H','Accept: application/octet-stream'])
+              assert len(data)==a['size'] and hashlib.sha256(data).hexdigest()==a['digest'][7:],name
+              return data
+          for name,installer in zip(checks,installers):
+              lines=[line for line in read_asset(name).decode().splitlines() if line.strip()]
+              assert len(lines)==1
+              m=re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?(.+)',lines[0].strip())
+              assert m
+              filename=pathlib.PurePosixPath(m[2]).name
+              if filename not in assets:filename=filename.replace(' ','.')
+              assert filename==installer and assets[filename]['digest']=='sha256:'+m[1].lower(),filename
+          proof=json.loads(read_asset(evidence[2]))
+          assert proof['version']=='0.9.5' and proof['bundleIdentifier']=='io.xzcode.mytools'
+          assert proof['dmg'].replace(' ','.')==installers[0] and proof['dmgSha256']==assets[installers[0]]['digest'][7:]
+          assert proof['signatureVerified'] is True and proof['nativeRenderGatePassed'] is True
+          assert proof['appIcon']=='AppIcon' and sorted(proof['renderSizes'])==[64,512]
+          for name,side in zip(evidence[:2],[64,512]):
+              png=read_asset(name)
+              assert png[:8]==bytes.fromhex('89504e470d0a1a0a') and png[12:16]==b'IHDR'
+              assert int.from_bytes(png[16:20],'big')==side and int.from_bytes(png[20:24],'big')==side
+          print('Verified three installers and macOS native icon evidence.',flush=True)
+          releases=json.loads(gh('api','--paginate','--slurp','repos/'+repo+'/releases?per_page=100'))
+          assert all(x['id']==release_id or x['tag_name']!=tag for page in releases for x in page)
+          for ref in api('git/matching-refs/tags/'+tag):
+              if ref['ref']=='refs/tags/'+tag:
+                  assert ref['object']['type']=='commit' and ref['object']['sha']==sha
+          current=api('releases/'+str(release_id))
+          assert current['draft'] and current['tag_name']==draft_tag and current['target_commitish']==sha
+          assert {(a['id'],a['name'],a['digest'],a['size']) for a in current['assets']}=={(a['id'],a['name'],a['digest'],a['size']) for a in assets.values()}
+          notes='## Available downloads / 可用安装包\n\n- macOS Apple Silicon (ARM64): DMG\n- Windows x64: NSIS EXE\n- Linux x64: DEB (Ubuntu 24.04 build)\n\n**Intel Mac (x86_64) is not included in this release.** Its separate build completed compilation and packaging, but native icon rendering verification timed out; it is not ready for distribution.\n\n**Intel Mac 版本暂未提供。** 独立构建已完成编译和打包，但最终原生图标渲染验收超时，故本次先公开三个已通过完整 CI 的平台。\n\nmacOS is ad-hoc signed and not Apple-notarized. / macOS 安装包为 ad-hoc 签名，未进行 Apple 公证。\n\n'+(current['body'] or '')
+          result=json.loads(gh('api','--method','PATCH','repos/'+repo+'/releases/'+str(release_id),'-f','tag_name='+tag,'-f','target_commitish='+sha,'-f','name=EX Toolbox v0.9.5','-f','body='+notes,'-F','draft=false','-F','prerelease=true','-f','make_latest=false'))
+          assert not result['draft'] and result['prerelease'] and result['tag_name']==tag and result['target_commitish']==sha
+          print('Published:',result['html_url'],flush=True)
+          PY_RELEASE
