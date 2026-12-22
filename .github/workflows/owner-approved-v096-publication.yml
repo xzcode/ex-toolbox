@@ -1,0 +1,123 @@
+name: Publish approved EX Toolbox v0.9.6
+on:
+  push:
+    branches: [release-control/v0.9.6-50990411341]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-ex-toolbox-v0.9.6
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'xzcode/ex-toolbox'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Verify completed candidate and publish validated installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY_RELEASE'
+          import hashlib, json, os, pathlib, re, subprocess, time
+          repo='xzcode/ex-toolbox'
+          sha='db8a70f3f02932249778f45a74a52abed2c5c405'
+          rid=50990411341
+          release_id=492353320
+          draft_tag='build-v0.9.6-50990411341-1'
+          tag='v0.9.6'
+          assert os.environ['GITHUB_REPOSITORY']==repo
+          assert os.environ['GITHUB_REF']=='refs/heads/release-control/v0.9.6-50990411341'
+          def gh(*args):
+              return subprocess.check_output(['gh',*args],text=True)
+          def api(path):
+              return json.loads(gh('api','repos/'+repo+'/'+path))
+          deadline=time.monotonic()+85*60
+          while True:
+              run=api('actions/runs/'+str(rid))
+              assert run['name']=='Desktop builds' and run['head_sha']==sha and run['head_branch']=='master' and run['run_attempt']==1,'Unexpected build candidate'
+              print('Build:',run['status'],run['conclusion'],flush=True)
+              if run['status']=='completed':break
+              assert time.monotonic()<deadline,'Build did not finish before deadline; no publication'
+              time.sleep(45)
+          jobs=api('actions/runs/'+str(rid)+'/jobs?per_page=100')['jobs']
+          by_name={j['name']:j for j in jobs}
+          mac_arm='desktop (macos-26, aarch64-apple-darwin, dmg, macOS-Apple-Silicon)'
+          mac_intel='desktop (macos-26-intel, x86_64-apple-darwin, dmg, macOS-Intel)'
+          win='desktop (windows-latest, x86_64-pc-windows-msvc, nsis, Windows-x64)'
+          linux='desktop (ubuntu-24.04, x86_64-unknown-linux-gnu, deb, Linux-x64)'
+          required=['prepare-release','quality',mac_arm,win,linux,'finish-draft']
+          assert set(by_name)==set(required+[mac_intel]),'Unexpected job matrix'
+          assert all(by_name[n]['conclusion']=='success' for n in required),'A required platform or quality gate failed'
+          intel=by_name[mac_intel]['conclusion']=='success'
+          if intel:
+              assert run['conclusion']=='success','Build not fully successful'
+          else:
+              # The owner has requested publication, as with v0.9.5.
+              # Permit only the isolated Intel failure, never a failed common gate.
+              assert by_name[mac_intel]['conclusion'] in ('failure','cancelled')
+              assert run['conclusion'] in ('failure','cancelled')
+          for name in [mac_arm]+([mac_intel] if intel else []):
+              assert any(s['name']=='Verify native macOS app icon and render Dock-scale evidence' and s['conclusion']=='success' for s in by_name[name]['steps']),'Mac native icon gate missing'
+          r=api('releases/'+str(release_id))
+          assert r['draft'] and r['tag_name']==draft_tag and r['target_commitish']==sha,'Draft identity changed'
+          assert r['name']==('EX Toolbox 0.9.6 · ready to install' if intel else 'EX Toolbox 0.9.6 · incomplete build'),'Unexpected draft state'
+          assets={a['name']:a for a in r['assets']}
+          platforms=[
+              ('aarch64-apple-darwin','EX.Toolbox_0.9.6_aarch64.dmg','aarch64','arm64'),
+              ('x86_64-pc-windows-msvc','EX.Toolbox_0.9.6_x64-setup.exe',None,None),
+              ('x86_64-unknown-linux-gnu','EX.Toolbox_0.9.6_amd64.deb',None,None)]
+          if intel:platforms.append(('x86_64-apple-darwin','EX.Toolbox_0.9.6_x86_64.dmg','x86_64','x86_64'))
+          expected={'dark-theme.png','launcher.png','workbench.png'}
+          for target,installer,cpu,macho in platforms:
+              expected.update([installer,'SHA256SUMS-'+target+'.txt'])
+              if cpu:
+                  expected.update(['macos-icon-verification-'+cpu+'.json','macos-system-icon-'+cpu+'-64.png','macos-system-icon-'+cpu+'-512.png'])
+          assert set(assets)==expected,'Missing or unexpected assets: '+str(set(assets)^expected)
+          assert all(a['state']=='uploaded' and a['size']>0 and re.fullmatch(r'sha256:[0-9a-f]{64}',a.get('digest') or '') for a in assets.values())
+          def read_asset(name):
+              a=assets[name]
+              data=subprocess.check_output(['gh','api','repos/'+repo+'/releases/assets/'+str(a['id']),'-H','Accept: application/octet-stream'])
+              assert len(data)==a['size'] and hashlib.sha256(data).hexdigest()==a['digest'][7:],'Asset digest mismatch: '+name
+              return data
+          for target,installer,cpu,macho in platforms:
+              lines=[l for l in read_asset('SHA256SUMS-'+target+'.txt').decode().splitlines() if l.strip()]
+              assert len(lines)==1
+              m=re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?(.+)',lines[0].strip())
+              assert m
+              filename=pathlib.PurePosixPath(m[2]).name.replace(' ','.')
+              assert filename==installer and assets[filename]['digest']=='sha256:'+m[1].lower(),filename
+              # Independently verify the complete bytes of each installer.
+              read_asset(installer)
+              if cpu:
+                  proof=json.loads(read_asset('macos-icon-verification-'+cpu+'.json'))
+                  assert proof['version']=='0.9.6' and proof['bundleIdentifier']=='io.xzcode.mytools'
+                  assert proof['target']==target and proof['architecture']==macho
+                  assert proof['dmg'].replace(' ','.')==installer and proof['dmgSha256']==assets[installer]['digest'][7:]
+                  assert proof['signatureVerified'] is True and proof['nativeRenderGatePassed'] is True
+                  assert proof['appIcon']=='AppIcon' and sorted(proof['renderSizes'])==[64,512]
+                  assert int(proof['os'].split('.')[0])>=26
+                  for side in [64,512]:
+                      png=read_asset('macos-system-icon-'+cpu+'-'+str(side)+'.png')
+                      assert png[:8]==bytes.fromhex('89504e470d0a1a0a') and png[12:16]==b'IHDR'
+                      assert int.from_bytes(png[16:20],'big')==side and int.from_bytes(png[20:24],'big')==side
+              print('Validated',installer,flush=True)
+          releases=json.loads(gh('api','--paginate','--slurp','repos/'+repo+'/releases?per_page=100'))
+          assert all(x['id']==release_id or x['tag_name']!=tag for page in releases for x in page),'Release already exists'
+          for ref in api('git/matching-refs/tags/'+tag):
+              if ref['ref']=='refs/tags/'+tag:
+                  assert ref['object']['type']=='commit' and ref['object']['sha']==sha,'Tag points elsewhere'
+          current=api('releases/'+str(release_id))
+          assert current['draft'] and current['tag_name']==draft_tag and current['target_commitish']==sha
+          assert {(a['id'],a['name'],a['digest'],a['size']) for a in current['assets']}=={(a['id'],a['name'],a['digest'],a['size']) for a in assets.values()},'Assets changed during verification'
+          assert api('branches/master')['commit']['sha']==sha,'Master changed; review candidate again'
+          notes='## Available downloads / 可用安装包\n\n- macOS Apple Silicon (ARM64): DMG\n- Windows x64: NSIS EXE\n- Linux x64: DEB (Ubuntu 24.04 build)\n'
+          if intel:
+              notes+='- macOS Intel (x86_64): DMG; native CPU and icon verification passed.\n\nIntel Mac 原生构建、架构及图标验收均已通过。\n'
+          else:
+              notes+='\n**Intel Mac is not included.** Its separate build did not pass all required checks (result: '+by_name[mac_intel]['conclusion']+'). Only the three fully validated platforms are published.\n\n**Intel Mac 暂未提供。** 独立构建未完成全部验收，仅公开通过完整检查的三个平台。\n'
+          notes+='\nDefault macOS packages are ad-hoc signed and not Apple-notarized. / macOS 默认安装包未进行 Apple 公证。\n\n'+(current['body'] or '')
+          result=json.loads(gh('api','--method','PATCH','repos/'+repo+'/releases/'+str(release_id),'-f','tag_name='+tag,'-f','target_commitish='+sha,'-f','name=EX Toolbox v0.9.6','-f','body='+notes,'-F','draft=false','-F','prerelease=true','-f','make_latest=false'))
+          assert not result['draft'] and result['prerelease'] and result['tag_name']==tag and result['target_commitish']==sha
+          print('Published:',result['html_url'],flush=True)
+          PY_RELEASE
