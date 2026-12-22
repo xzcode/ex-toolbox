@@ -102,13 +102,13 @@ function keydown(event: KeyboardEvent, id: string) {
     </div>
     <button v-if="canScrollLeft || canScrollRight" class="icon-button tool-scroll-button" type="button"
       :aria-label="t('向右滚动工具标签')" :disabled="!canScrollRight" @click="scroll(1)"><ChevronRight :size="15" /></button>
-    <button class="icon-button opened-tool-add" type="button" :aria-label="t('打开其他工具')" :title="t('打开其他工具')" @click="emit('open-search')"><Plus :size="17" /></button>
+    <button class="icon-button tab-add-button opened-tool-add" type="button" :aria-label="t('打开其他工具')" :title="t('打开其他工具')" @click="emit('open-search')"><Plus :size="17" /></button>
   </div>
 </template>
 
 <style scoped>
 .opened-tools-bar { display:flex; flex:1; min-width:0; align-items:center; gap:3px; user-select:none; }
-.opened-tools-strip { min-width:0; flex:1; display:flex; gap:3px; align-items:stretch; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 1px; }
+.opened-tools-strip { min-width:0; flex:0 1 auto; display:flex; gap:3px; align-items:stretch; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 1px; }
 .opened-tools-strip::-webkit-scrollbar { display:none; }
 .opened-tool { display:flex; flex:0 0 auto; align-items:center; max-width:230px; border:1px solid transparent; border-radius:6px; color:var(--secondary); }
 .opened-tool:hover { background:var(--hover); color:var(--text); }
@@ -122,6 +122,6 @@ function keydown(event: KeyboardEvent, id: string) {
 .opened-tool > button:focus-visible,.tool-scroll-button:focus-visible,.opened-tool-add:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .tool-scroll-button { width:23px; height:28px; }
 .tool-scroll-button:disabled { opacity:.35; }
-.opened-tool-add { width:29px; height:28px; }
+.opened-tool-add { margin-right:auto; }
 .tool-running-dot { flex:0 0 6px; height:6px; background:var(--accent); border-radius:50%; }
 </style>

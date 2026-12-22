@@ -2,6 +2,7 @@
 import { t, displayTabName } from '../i18n';
 import { getTool } from '../core/catalog';
 import { computed, nextTick, ref, watch } from 'vue';
+import { Plus } from '@lucide/vue';
 import type { useWorkspace } from '../composables/useWorkspace';
 
 const props = defineProps<{ workspace: ReturnType<typeof useWorkspace>; exitBlocked?: boolean }>();
@@ -104,10 +105,11 @@ function deleteTemplate() {
             @click.stop="workspace.close(tab.id)">×</button>
         </div>
       </div>
+      <button type="button" class="icon-button tab-add-button aes-add-tab" :title="tabs.length + t(' 个标签 · Ctrl/Cmd+T 新建')" :aria-label="toolId === 'aes' ? t('新建 AES 标签') : t('新建标签')" :disabled="!workspace.canCreate()" @click="create"><Plus :size="17" /></button>
+      <span class="aes-tab-spacer" aria-hidden="true"></span>
       <select v-if="tabs.length > 8" class="tab-jump" :value="active.id" :aria-label="t('快速切换标签')" :title="t('当前 ') + tabs.length + t(' 个标签')" @change="workspace.select(($event.target as HTMLSelectElement).value)">
         <option v-for="tab in tabs" :key="tab.id" :value="tab.id">{{ displayTabName(tab.name,getTool(tab.toolId)?.name||'') }}</option>
       </select>
-      <button type="button" class="icon-button aes-add-tab" :title="tabs.length + t(' 个标签 · Ctrl/Cmd+T 新建')" :aria-label="toolId === 'aes' ? t('新建 AES 标签') : t('新建标签')" :disabled="!workspace.canCreate()" @click="create">＋</button>
       <button type="button" class="small-action" :title="t('恢复最近关闭 (Ctrl/Cmd+Shift+T)')" :disabled="!closed.length || !workspace.canCreate()" @click="quickReopen">{{ t("恢复关闭") }}<span v-if="closed.length"> ({{ closed.length }})</span></button>
       <button type="button" class="icon-button" :title="t('标签管理')" :aria-label="t('标签管理')" @click="openMenu(active.id)">···</button>
       <button type="button" class="small-action aes-save-status" :class="{ 'error-text': saveStatus === 'error' }" :aria-expanded="settings" @click="settings = !settings">{{ statusLabel }} {{ t("· 设置") }}</button>
@@ -157,7 +159,7 @@ function deleteTemplate() {
 <style scoped>
 .aes-tabs-shell { border-bottom: 1px solid var(--border); background: var(--surface); min-width: 0; }
 .aes-tab-toolbar { display: flex; align-items: center; gap: 5px; padding: 6px 12px 0; min-width: 0; }
-.aes-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; align-items: stretch; min-width: 0; }
+.aes-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 0 1 auto; align-items: stretch; min-width: 0; }
 .aes-tab { display: flex; align-items: center; flex-shrink: 0; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; color: var(--secondary); max-width: 220px; }
 .aes-tab.active { color: var(--accent); border-color: var(--border); background: var(--accent-soft); }
 .aes-tab > button[role=tab] { min-height: 32px; padding: 7px 10px; font-size: 12px; min-width: 0; }
@@ -165,7 +167,7 @@ function deleteTemplate() {
 .aes-tab-close { padding: 4px 9px; color: var(--muted); font-size: 17px; }
 .aes-tab-close:hover { color: var(--danger); }
 .tab-jump { flex-shrink: 0; width: 118px; max-width: 18%; min-height: 30px; font-size: 12px; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 5px; }
-.aes-add-tab { font-size: 19px; flex-shrink: 0; }
+.aes-tab-spacer { flex: 1 1 0; min-width: 0; }
 .aes-tab-toolbar > .small-action { white-space: nowrap; flex-shrink: 0; }
 .aes-save-status { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .aes-running-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }

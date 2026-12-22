@@ -97,3 +97,58 @@ test('overflowing tool groups stay in a single horizontal bar with keyboard navi
   await expect(top(page).getByRole('tab',{name:'JSON 工作台',exact:true})).toHaveAttribute('aria-selected','true');
   await expect.poll(()=>top(page).evaluate(el=>el.scrollLeft)).toBeLessThanOrEqual(1);
 });
+
+test('workspace stays free of recommendation cards and both add buttons stay beside the visible tabs', async ({page}) => {
+  await page.goto('/#/tools/json');
+  await expect(heading(page)).toHaveText('JSON 工作台');
+  await expect(result(page)).toHaveValue(/EX Toolbox/);
+  await expect(page.locator('.quick-access, .quick-card, .quick-grid')).toHaveCount(0);
+  await expect(page.locator('.privacy-note')).toBeVisible();
+  await expect(page.getByRole('button',{name:'批量处理',exact:true})).toBeVisible();
+  const checkAdjacency = async (strip: string, add: string, maxGap: number) => {
+    const layout=await page.evaluate(([strip,add]) => {
+      const bar=document.querySelector(strip)!;
+      const button=document.querySelector(add)!;
+      const last=bar.lastElementChild!.getBoundingClientRect();
+      const br=button.getBoundingClientRect(), sr=bar.getBoundingClientRect();
+      return {gap:br.left-Math.min(last.right,sr.right), width:br.width, height:br.height,
+        overflow:bar.scrollWidth>bar.clientWidth+1, right:br.right};
+    },[strip,add] as [string,string]);
+    expect(layout.gap).toBeGreaterThanOrEqual(-1);
+    expect(layout.gap).toBeLessThanOrEqual(maxGap);
+    expect(layout.width).toBe(28);
+    expect(layout.height).toBe(28);
+    expect(layout.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+    return layout;
+  };
+  await checkAdjacency('.opened-tools-strip','.opened-tool-add',10);
+  await checkAdjacency('.aes-tabs','.aes-add-tab',10);
+  await page.getByRole('button',{name:'新建标签',exact:true}).click();
+  await expect(page.locator('.aes-tabs').getByRole('tab')).toHaveCount(2);
+  await checkAdjacency('.aes-tabs','.aes-add-tab',10);
+  await page.getByRole('button',{name:'打开其他工具',exact:true}).click();
+  const search=page.getByRole('dialog').getByRole('textbox',{name:'搜索工具',exact:true});
+  await search.fill('Base64');
+  await page.keyboard.press('Enter');
+  await expect(heading(page)).toHaveText('Base64 编解码');
+  await expect(tabs(page)).toHaveCount(2);
+  await checkAdjacency('.opened-tools-strip','.opened-tool-add',10);
+  // The existing history drawer overlays the workspace at narrow widths.
+  // Close it before testing the workbench's own overflow behavior.
+  const historyToggle=page.getByRole('button',{name:'历史记录',exact:true});
+  if(await historyToggle.getAttribute('aria-expanded')==='true')await historyToggle.click();
+  await page.setViewportSize({width:980,height:800});
+  for(const name of ['字符串拼接','URL 工具','文本处理','AES 加解密','时间戳转换'])await sidebar(page,name);
+  await expect(tabs(page)).toHaveCount(7);
+  await expect(page.getByRole('button',{name:'向左滚动工具标签',exact:true})).toBeEnabled();
+  expect((await checkAdjacency('.opened-tools-strip','.opened-tool-add',40)).overflow).toBe(true);
+  const add=page.getByRole('button',{name:'新建标签',exact:true});
+  for(let n=1;n<16;n++)await add.click();
+  await expect(page.locator('.aes-tabs').getByRole('tab')).toHaveCount(16);
+  expect((await checkAdjacency('.aes-tabs','.aes-add-tab',12)).overflow).toBe(true);
+  await expect(page.getByLabel('快速切换标签')).toBeVisible();
+  await add.click();
+  await expect(page.locator('.aes-tabs').getByRole('tab')).toHaveCount(17);
+  await page.getByRole('button',{name:'打开其他工具',exact:true}).click();
+  await expect(page.getByRole('dialog').getByRole('textbox',{name:'搜索工具',exact:true})).toBeVisible();
+});
